@@ -47,6 +47,9 @@ function skip(today, redraw) {
   redraw();
 }
 
+// 로그인이나 키 없이 검색 화면만 연다. 스포티파이 앱이 있으면 앱이, 없으면 웹이 열린다.
+const spotifyUrl = ({ search }) => `https://open.spotify.com/search/${encodeURIComponent(search)}`;
+
 export default {
   id: 'music',
   title: '오늘의 클래식',
@@ -58,6 +61,7 @@ export default {
     body.append(
       el('div', { class: 'piece' }, el('div', {}, el('p', { class: 'dish oneline' }, piece.title), el('p', { class: 'sub oneline' }, piece.composer)), button),
       message,
+      el('a', { class: 'next spotify', href: spotifyUrl(piece), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${piece.title} 스포티파이에서 찾기`, onclick: () => audio.pause() }, '스포티파이'),
       el('button', { type: 'button', class: 'next', onclick: () => skip(today, redraw) }, '다음 곡'),
     );
     show();
