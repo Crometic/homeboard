@@ -1,5 +1,6 @@
-import { diffDays, el } from '../../shared/util.js';
+import { el } from '../../shared/util.js';
 import { MUSIC } from '../content/music.js';
+import { nextDaily, pickDaily } from '../daily.js';
 
 // 화면을 새로 그려도 음악이 끊기지 않도록 재생기는 화면 밖에 하나만 둔다.
 const audio = new Audio();
@@ -24,23 +25,40 @@ export const isPlaying = () => !audio.paused;
 
 function toggle() {
   failed = false;
-  if (!audio.paused) { audio.pause(); return; }
+  if (audio.paused) play();
+  else audio.pause();
+}
+
+function play() {
   if (audio.src !== piece.audio || audio.error) audio.src = piece.audio;
-  audio.play().catch(() => { failed = true; show(); });
+  audio.play().catch((error) => {
+    if (error.name === 'AbortError') return; // 불러오는 중에 멈추거나 다음 곡으로 넘긴 것은 고장이 아니다.
+    failed = true;
+    show();
+  });
+}
+
+// 듣는 중이면 다음 곡을 이어서 틀고, 멈춰 있으면 곡만 바꾼다.
+function skip(today, redraw) {
+  const playing = !audio.paused;
+  failed = false;
+  piece = nextDaily('music', MUSIC, today, piece);
+  if (playing) play();
+  redraw();
 }
 
 export default {
   id: 'music',
   title: '오늘의 클래식',
   min: { w: 7, h: 4 },
-  render(body, { today }) {
-    const day = diffDays('2026-01-01', today);
-    if (audio.paused) piece = MUSIC[((day % MUSIC.length) + MUSIC.length) % MUSIC.length]; // 듣는 중에는 자정이 지나도 곡을 바꾸지 않는다.
+  render(body, { today, redraw }) {
+    if (audio.paused) piece = pickDaily('music', MUSIC, today); // 듣는 중에는 자정이 지나도 곡을 바꾸지 않는다.
     button = el('button', { type: 'button', class: 'soft', onclick: toggle });
     message = el('p', { class: 'credit sub oneline' });
     body.append(
       el('div', { class: 'piece' }, el('div', {}, el('p', { class: 'dish oneline' }, piece.title), el('p', { class: 'sub oneline' }, piece.composer)), button),
       message,
+      el('button', { type: 'button', class: 'next', onclick: () => skip(today, redraw) }, '다음 곡'),
     );
     show();
   },

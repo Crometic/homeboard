@@ -1,5 +1,6 @@
-import { diffDays, el } from '../../shared/util.js';
+import { el } from '../../shared/util.js';
 import { ARTWORKS } from '../content/art.js';
+import { nextDaily, pickDaily } from '../daily.js';
 
 // 화면은 1분마다 새로 그리지만 그림은 하루 한 번만 받는다.
 let shown = null;
@@ -22,13 +23,13 @@ export default {
   title: '',
   name: '오늘의 명화',
   min: { w: 7, h: 7 },
-  render(body, { today }) {
-    const day = diffDays('2026-01-01', today);
-    const work = ARTWORKS[((day % ARTWORKS.length) + ARTWORKS.length) % ARTWORKS.length];
+  render(body, { today, redraw }) {
+    const work = pickDaily('art', ARTWORKS, today);
     body.append(
       el('div', { class: 'picture' }, picture(work)),
       el('p', { class: 'caption' }, el('strong', {}, work.title), el('span', { class: 'sub' }, `${work.artist}, ${work.year}`)),
       el('p', { class: 'credit sub' }, `${work.museum} 소장, CC0`),
+      el('button', { type: 'button', class: 'next', onclick: () => { nextDaily('art', ARTWORKS, today, work); redraw(); } }, '다음 그림'),
     );
   },
 };

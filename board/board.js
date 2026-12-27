@@ -85,7 +85,7 @@ function draw() {
   document.body.dataset.border = settings.border;
   const scrolled = window.scrollY;
   grid.replaceChildren();
-  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, addPhotos: pickPhotos };
+  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, addPhotos: pickPhotos, redraw: render };
   // 좁은 화면은 한 줄로 늘어서므로, 배치를 고쳤더라도 늘 같은 순서로 보여 준다.
   const order = (item) => WIDGETS.findIndex(({ id }) => id === item.id);
   const layout = NARROW.matches ? [...currentLayout()].sort((a, b) => order(a) - order(b)) : currentLayout();
