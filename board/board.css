@@ -109,6 +109,14 @@ footer button::after { content: ""; position: absolute; inset: -10px -2px -8px; 
 .widget.news .body { flex-direction: row; align-items: center; gap: 20px; }
 .widget.news ul { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; font-size: 18px; }
 .widget.news .heading { flex: none; }
+.widget.news li { min-width: 0; }
+.widget.news button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; text-align: left; }
+.widget.news button:focus-visible { outline-offset: -3px; }
+
+.article { max-height: 86vh; overflow: auto; }
+.article h2 { font-size: 23px; line-height: 1.35; }
+.article .summary { font-size: 19px; line-height: 1.6; }
+.article .primary { flex: 1; display: grid; place-items: center; min-height: 46px; border-radius: 999px; background: var(--accent); color: var(--card); font-weight: 700; text-decoration: none; }
 
 .piece { flex: 1; min-height: 0; display: flex; align-items: center; gap: 16px; }
 .piece > div { flex: 1; min-width: 0; }
@@ -172,7 +180,7 @@ body[data-border=wood] .picture img { border-radius: 0; box-shadow: none; }
   .when { min-width: 64px; }
   .widget.news { padding: 16px 20px; }
   .widget.news .body { flex-direction: column; align-items: stretch; gap: 8px; }
-  .widget.news ul { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .widget.news ul { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .widget.news .oneline { white-space: normal; }
   .picture { flex: none; height: min(76vw, 60vh); } /* 그림을 받는 동안에도 '다음 그림' 버튼이 움직이지 않게 */
   .widget.photo img { height: auto; max-height: 70vh; }

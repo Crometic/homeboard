@@ -18,7 +18,10 @@ function sampleData(now) {
   });
   return {
     dinner: [],
-    news: ['예시 뉴스 제목이 이 자리에 나옵니다', '실제 연결에서는 SBS 뉴스 제목 두 개가 나옵니다'],
+    news: [
+      { title: '예시 뉴스 제목입니다. 눌러 보세요', summary: '제목을 누르면 이렇게 기사 요약이 열립니다. 실제 연결에서는 SBS 뉴스가 보내 주는 첫 문단이 나옵니다. 더 읽고 싶으면 원문 보기를 누르면 됩니다.', time: `${today}T07:30`, author: '예시', link: 'https://news.sbs.co.kr/news/newsMain.do' },
+      { title: '실제 연결에서는 SBS 뉴스 제목 두 개가 나옵니다', summary: '뉴스는 한 시간에 한 번 새로 받아 옵니다. 이 글은 연습용 예시입니다.', time: `${today}T07:00`, author: '', link: 'https://news.sbs.co.kr/news/newsMain.do' },
+    ],
     shopping: items('s', [
       { name: '대파', qty: '1단', done: false }, { name: '양파', qty: '1망', done: false }, { name: '우유', qty: '1L', done: false },
       { name: '식빵', qty: '', done: false }, { name: '세탁 세제', qty: '', done: false }, { name: '귤', qty: '한 상자', done: true },
