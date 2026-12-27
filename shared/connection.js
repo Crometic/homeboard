@@ -14,9 +14,14 @@ export function readConnection() {
 
 // 연결 문자열: "https://script.google.com/macros/s/.../exec#가족코드"
 export function parseConnection(text) {
-  const [url, code, ...rest] = text.trim().split('#');
-  const valid = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) && /^\w{16,}$/.test(code ?? '') && !rest.length;
-  if (!valid) throw new ApiError('INVALID', '연결 문자열 형식이 올바르지 않습니다. "주소#가족코드" 전체를 붙여 넣어 주세요.');
+  // 메신저나 메모에서 복사하면 줄바꿈, 빈칸, 안 보이는 글자, 따옴표가 섞이기 쉽다.
+  const [url, code = '', ...rest] = text.replace(/[\s\u200b-\u200f\u2060"'“”‘’]/g, '').split('#');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
+    throw new ApiError('INVALID', '주소 부분이 올바르지 않습니다. https://script.google.com 으로 시작하고 /exec 로 끝나야 합니다.');
+  }
+  if (!/^\w{16,}$/.test(code) || rest.length) {
+    throw new ApiError('INVALID', '주소는 맞지만 가족코드 부분이 올바르지 않습니다. 주소 뒤에 #과 가족코드를 이어 붙여 주세요.');
+  }
   return { url, code };
 }
 
