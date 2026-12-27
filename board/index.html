@@ -11,12 +11,17 @@
 </head>
 <body>
 <main id="grid"></main>
+<section id="panel" aria-label="화면 편집" hidden></section>
 <footer>
   <span id="demo" hidden>데모</span>
   <span id="status" role="status"></span>
+  <nav id="frames" aria-label="화면 틀"></nav>
+  <button type="button" id="edit">화면 편집</button>
   <button type="button" id="connect">연결 설정</button>
   <a href="https://open-meteo.com/" target="_blank" rel="noopener">날씨: Open-Meteo</a>
+  <a href="../credits.html" target="_blank" rel="noopener">음악·그림 출처</a>
 </footer>
+<input type="file" id="photo-files" accept="image/*" multiple hidden>
 <script type="module" src="board.js"></script>
 </body>
 </html>

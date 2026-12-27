@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음악과 그림 출처</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+main { max-width: 760px; margin: 0 auto; padding: 24px; line-height: 1.6; }
+h2 { margin: 28px 0 8px; }
+li { padding: 8px 0; border-top: 1px solid rgb(120 90 55 / .2); }
+a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>음악과 그림 출처</h1>
+  <h2>오늘의 클래식</h2>
+  <p>위키미디어 공용의 녹음을 그곳에서 만든 MP3로 바로 재생합니다. 내용은 바꾸지 않았습니다.</p>
+  <ul id="music"></ul>
+  <h2>오늘의 명화</h2>
+  <p>미술관이 CC0로 공개한 소장품 사진입니다.</p>
+  <ul id="art"></ul>
+  <h2>뉴스와 날씨</h2>
+  <p>뉴스 제목은 SBS 뉴스 RSS, 날씨와 미세먼지는 Open-Meteo에서 가져옵니다.</p>
+</main>
+<script type="module">
+import { ARTWORKS } from './board/content/art.js';
+import { MUSIC } from './board/content/music.js';
+import { el } from './shared/util.js';
+
+const link = (href, text) => (href ? el('a', { href, target: '_blank', rel: 'noopener' }, text) : text);
+document.getElementById('music').append(...MUSIC.map((m) => el('li', {}, `${m.composer}, `, link(m.source, m.title), `. 연주 ${m.performer}. `, link(m.licenseUrl, m.license))));
+document.getElementById('art').append(...ARTWORKS.map((a) => el('li', {}, `${a.artist}, `, link(a.image, a.title), `, ${a.year}. ${a.museum}`)));
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ import { ApiError, addDays, toYmd } from './util.js';
 // 필드 정의는 서버(Schema.gs)가 책임진다. 여기서는 목록 이름과 필수값만 본다.
 const DATA_KEY = 'homeboard.demo.data';
 const OFFLINE_KEY = 'homeboard.demo.offline';
-const REQUIRED = { shopping: 'name', fridge: 'name', memo: 'text' };
+const REQUIRED = { shopping: 'name', fridge: 'name', memo: 'text', dinner: 'title' };
 const TRASH_DAYS = 7;
 const EVENT_DAYS = 7;
 
@@ -17,6 +17,8 @@ function sampleData(now) {
     name, qty: '', category, storage: '냉장', boughtOn: day(-boughtAgo), expiresOn: left === null ? '' : day(left), expirySource: 'auto', ...extra,
   });
   return {
+    dinner: [],
+    news: ['예시 뉴스 제목이 이 자리에 나옵니다', '실제 연결에서는 SBS 뉴스 제목 두 개가 나옵니다'],
     shopping: items('s', [
       { name: '대파', qty: '1단', done: false }, { name: '양파', qty: '1망', done: false }, { name: '우유', qty: '1L', done: false },
       { name: '식빵', qty: '', done: false }, { name: '세탁 세제', qty: '', done: false }, { name: '귤', qty: '한 상자', done: true },
@@ -44,7 +46,7 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
   const save = (data) => storage.setItem(DATA_KEY, JSON.stringify(data));
   const load = () => {
     const raw = storage.getItem(DATA_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return { dinner: [], news: [], ...JSON.parse(raw) }; // 예전 데모 데이터에는 없던 칸
     const data = sampleData(now());
     save(data);
     return data;
@@ -85,7 +87,7 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
       const events = data.events
         .filter((e) => e.start < until && e.end > today)
         .sort((a, b) => a.start.localeCompare(b.start));
-      return { lists, events, ...(trash && { trash: deleted }) };
+      return { lists, events, news: data.news, ...(trash && { trash: deleted }) };
     },
     'items.add'(data, { list, item }) {
       const rows = rowsOf(data, list);

@@ -4,21 +4,33 @@ import { enableOffline } from '../shared/offline.js';
 import { startPolling } from '../shared/sync.js';
 import { createClock, el, toHm, toYmd } from '../shared/util.js';
 import { fetchWeather } from '../shared/weather.js';
-import { DEFAULT_LAYOUT } from './layout.js';
+import { createEditor, minOf } from './edit.js';
+import { FRAMES } from './layout.js';
+import { addPhotos, photoKeys, photoUrl, removePhoto } from './photos.js';
+import { layoutOf, readSettings, saveSettings } from './settings.js';
 import { WIDGETS } from './widgets/index.js';
+import { isPlaying } from './widgets/music.js';
 
 const NIGHT = { from: 23, to: 6 };
 const STALE_MS = 3 * 60_000;
 const WEATHER_MS = 30 * 60_000;
+const TURN_MS = 10 * 60_000; // 사진 넘기기와 틀 자동 전환 간격
+const RELOAD_HOUR = 4; // 새로 올린 화면 파일을 새벽에 한 번 받는다.
+const HOUR_MS = 3_600_000;
 
 const clock = createClock();
 const api = createApi(chooseAdapter(clock));
 // 데모와 실제 데이터가 섞이지 않도록 보관 이름을 나눈다.
 const CACHE_KEY = `homeboard.cache.${api.mode}`;
 
-const grid = document.getElementById('grid');
-const statusText = document.getElementById('status');
+const $ = (id) => document.getElementById(id);
+const grid = $('grid');
+const statusText = $('status');
 const state = { data: null, dataAt: 0, weather: null, ...readCache() };
+let settings = readSettings();
+let photo = { node: null, key: null, count: 0 };
+let heldUntil = 0; // 손으로 틀을 고르면 잠시 자동 전환을 쉰다.
+let editing = false;
 let notice = '';
 
 function readCache() {
@@ -39,6 +51,18 @@ function store(patch) {
   render();
 }
 
+function changeSettings(patch) {
+  settings = { ...settings, ...patch };
+  try {
+    saveSettings(settings);
+  } catch (error) {
+    console.warn('화면 설정 저장 실패', error);
+  }
+  draw();
+}
+
+const currentLayout = () => layoutOf(settings, settings.frame, minOf);
+
 function renderWidget({ id, x, y, w, h }, ctx) {
   const widget = WIDGETS.find((item) => item.id === id);
   const body = el('div', { class: 'body' });
@@ -53,14 +77,23 @@ function renderWidget({ id, x, y, w, h }, ctx) {
   }
 }
 
-function render() {
+function draw() {
   const now = clock();
   const hour = now.getHours();
   document.body.classList.toggle('night', hour >= NIGHT.from || hour < NIGHT.to);
+  document.body.dataset.border = settings.border;
   grid.replaceChildren();
-  const ctx = { data: state.data, weather: state.weather, now, today: toYmd(now), toggleShopping };
-  for (const place of DEFAULT_LAYOUT) renderWidget(place, ctx);
+  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, addPhotos: pickPhotos };
+  for (const item of currentLayout()) renderWidget(item, ctx);
+  $('frames').replaceChildren(...FRAMES.map((frame) => el('button', {
+    type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); },
+  }, frame.title)));
   renderStatus(now);
+}
+
+// 편집 중에는 다시 그리지 않는다. 끌고 있는 위젯이 사라지기 때문이다.
+function render() {
+  if (!editing) draw();
 }
 
 function renderStatus(now) {
@@ -97,13 +130,84 @@ async function toggleShopping(item) {
   }
 }
 
+// 지금 보여 줄 사진을 고르고, 바뀌었을 때만 읽는다.
+async function turnPhoto() {
+  try {
+    const keys = await photoKeys();
+    const key = keys[Math.floor(clock().getTime() / TURN_MS) % keys.length] ?? null;
+    if (key === photo.key && keys.length === photo.count) return;
+    const node = key === null ? null : key === photo.key ? photo.node : el('img', { alt: '가족 사진', src: await photoUrl(key), onload: ({ target }) => target.classList.toggle('tall', target.naturalHeight > target.naturalWidth) });
+    if (photo.node && photo.node !== node) URL.revokeObjectURL(photo.node.src);
+    photo = { node, key, count: keys.length };
+    refreshView();
+  } catch (error) {
+    console.warn('사진을 읽지 못함', error);
+  }
+}
+
+function refreshView() {
+  draw();
+  if (editing) editor.decorate();
+}
+
+$('photo-files').onchange = async (event) => {
+  const files = [...event.target.files];
+  event.target.value = '';
+  const failed = await addPhotos(files);
+  await turnPhoto();
+  if (failed) {
+    const text = `사진 ${failed}장을 저장하지 못했습니다.`;
+    if (editing) editor.say(text);
+    else { notice = text; render(); }
+  }
+};
+function pickPhotos() {
+  $('photo-files').click();
+}
+
+const editor = createEditor({
+  grid,
+  panel: $('panel'),
+  getLayout: currentLayout,
+  setLayout: (layout) => changeSettings({ layouts: { ...settings.layouts, [settings.frame]: layout } }),
+  resetLayout: () => changeSettings({ layouts: { ...settings.layouts, [settings.frame]: undefined } }),
+  getSettings: () => settings,
+  change: changeSettings,
+  addPhotos: pickPhotos,
+  removePhoto: async () => { if (photo.key !== null) { await removePhoto(photo.key); await turnPhoto(); } },
+  photoCount: () => photo.count,
+  done: () => setEditing(false),
+});
+
+function setEditing(on) {
+  editing = on;
+  document.body.classList.toggle('editing', on);
+  $('panel').hidden = !on;
+  refreshView();
+}
+
+function turnFrame(now) {
+  if (!settings.auto || editing || now.getTime() < heldUntil) return;
+  const frames = FRAMES.filter((frame) => frame.id !== 'photo' || photo.count);
+  const next = frames[Math.floor(now.getTime() / TURN_MS) % frames.length].id;
+  if (next !== settings.frame) changeSettings({ frame: next });
+}
+
 function tick() {
+  const now = clock();
+  if (now.getHours() === RELOAD_HOUR && performance.now() > 2 * HOUR_MS && navigator.onLine && !editing && !isPlaying()) {
+    location.reload();
+    return;
+  }
+  turnFrame(now);
   render();
+  turnPhoto();
   setTimeout(tick, 60_000 - (clock().getTime() % 60_000));
 }
 
-document.getElementById('demo').hidden = api.mode !== 'demo';
-document.getElementById('connect').onclick = openConnectionDialog;
+$('demo').hidden = api.mode !== 'demo';
+$('connect').onclick = openConnectionDialog;
+$('edit').onclick = () => setEditing(!editing);
 tick();
 startPolling(loadData);
 startPolling(loadWeather, { interval: WEATHER_MS, maxInterval: WEATHER_MS });

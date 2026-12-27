@@ -9,9 +9,13 @@ export default {
   min: { w: 6, h: 6 },
   render(body, { data }) {
     const memos = [...(data?.lists.memo ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    fitRows(body, memos.map((m) => el('li', { class: m.text.length > LONG ? 'note long' : 'note' }, m.text, m.author ? el('span', { class: 'sub' }, ` ${m.author}`) : null)), {
+    fitRows(body, memos.map((m) => el('li', { class: m.text.length > LONG ? 'note long' : 'note' }, el('span', { class: 'clamp' }, m.text), m.author ? el('span', { class: 'sub' }, ` ${m.author}`) : null)), {
       emptyText: '폰에서 메모를 남기면 여기에 보입니다.',
       className: 'notes',
     });
+    // 메모 하나가 칸보다 길면 끝을 '…'으로 줄인다.
+    const list = body.querySelector('.notes');
+    const text = list?.querySelector('.clamp');
+    for (let lines = 8; text && lines > 1 && list.scrollHeight > list.clientHeight + 1; lines -= 1) text.style.webkitLineClamp = lines;
   },
 };

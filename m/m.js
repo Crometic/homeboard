@@ -1,15 +1,21 @@
 import { chooseAdapter, createApi } from '../shared/api.js';
 import { openConnectionDialog } from '../shared/connection.js';
+import { createAi } from '../shared/ai.js';
+import { readKey } from '../shared/gemini.js';
 import { enableOffline } from '../shared/offline.js';
 import { expiryStatus, sortByExpiry } from '../shared/shelf-life.js';
 import { createClock, el, newId, shortDate, toYmd } from '../shared/util.js';
+import { renderDinner } from './dinner.js';
 import { ITEM_FORMS, eventForm } from './forms.js';
+import { openKeyDialog } from './key.js';
+import { openPhotoReview } from './photo.js';
 
-const TABS = [['shopping', '장보기'], ['fridge', '냉장고'], ['memo', '메모'], ['events', '일정']];
+const TABS = [['shopping', '장보기'], ['fridge', '냉장고'], ['memo', '메모'], ['events', '일정'], ['dinner', '저녁']];
 
 const clock = createClock();
 const adapter = chooseAdapter(clock);
 const api = createApi(adapter);
+const ai = createAi(adapter.mode === 'demo');
 const $ = (id) => document.getElementById(id);
 const today = () => toYmd(clock());
 
@@ -70,7 +76,35 @@ function buildForm(form, label, save, extra = []) {
   }, form.nodes, error, el('div', { class: 'buttons' }, extra, submit));
 }
 
+// 제미나이가 필요한 일은 키부터 확인한다. 데모는 키 없이 예시로 동작한다.
+const needKey = (run) => (ai.demo || readKey() ? run() : openKeyDialog(() => toast('키를 저장했습니다. 버튼을 다시 눌러 주세요.')));
+
+function photoButton() {
+  const picker = el('input', {
+    type: 'file', accept: 'image/*', multiple: true, hidden: true,
+    async onchange() {
+      const files = [...picker.files];
+      picker.value = '';
+      if (!files.length) return;
+      await refresh();
+      if (!data) return;
+      openPhotoReview({
+        files, fridge: data.lists.fridge, today: today(), ai, api,
+        onSaved: async (count) => { if (count) toast(`${count}개를 반영했습니다.`); await refresh(); },
+      });
+    },
+  });
+  return el('div', { class: 'photo-entry' }, picker, el('button', { type: 'button', class: 'wide', onclick: () => needKey(() => picker.click()) }, '사진으로 냉장고 정리'));
+}
+
+function renderDinnerTab() {
+  const { top, list } = renderDinner({ data, today: today(), ai, api, act, toast, needKey, redraw: () => { if (tab === 'dinner') renderDinnerTab(); } });
+  $('form').replaceChildren(top);
+  $('list').replaceChildren(...list);
+}
+
 function renderAddForm(focus = false) {
+  if (tab === 'dinner') return; // 저녁 탭은 renderList에서 한꺼번에 그린다.
   const id = newId();
   const list = tab;
   const saved = async () => {
@@ -82,7 +116,7 @@ function renderAddForm(focus = false) {
   const node = list === 'events'
     ? buildForm(eventForm(today()), '일정 추가', async (event) => { await api.addEvent({ id, ...event }); await saved(); })
     : buildForm(ITEM_FORMS[list](null, today()), '추가', async (item) => { await api.add(list, { id, ...item }); await saved(); });
-  $('form').replaceChildren(node);
+  $('form').replaceChildren(...(list === 'fridge' ? [photoButton()] : []), node);
   if (focus) node.querySelector('input, textarea').focus();
 }
 
@@ -142,6 +176,7 @@ function renderEvents() {
 
 function renderList() {
   $('trash').hidden = true;
+  if (tab === 'dinner') { renderDinnerTab(); return; }
   if (!data) return;
   if (tab === 'events') { renderEvents(); return; }
   const list = tab;
@@ -170,6 +205,7 @@ if (adapter.mode === 'demo') {
   $('reset').onclick = () => { adapter.reset(); refresh(); };
 }
 $('connect').onclick = openConnectionDialog;
+$('key').onclick = () => openKeyDialog(() => toast('제미나이 키를 저장했습니다.'));
 selectTab(tab);
 refresh();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
