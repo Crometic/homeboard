@@ -82,14 +82,12 @@ const needKey = (run) => (ai.demo || readKey() ? run() : openKeyDialog(() => toa
 function photoButton() {
   const picker = el('input', {
     type: 'file', accept: 'image/*', multiple: true, hidden: true,
-    async onchange() {
+    onchange() {
       const files = [...picker.files];
       picker.value = '';
       if (!files.length) return;
-      await refresh();
-      if (!data) return;
       openPhotoReview({
-        files, fridge: data.lists.fridge, today: today(), ai, api,
+        files, loadFridge: async () => (await api.snapshot()).lists.fridge, today: today(), ai, api,
         onSaved: async (count) => { if (count) toast(`${count}개를 반영했습니다.`); await refresh(); },
       });
     },
