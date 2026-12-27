@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리집 보드">
+<title>우리집 보드 편집</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="m.css">
+</head>
+<body>
+<header id="demo" hidden>
+  <span>데모</span>
+  <label class="inline"><input type="checkbox" id="offline"> 연결 끊김 흉내</label>
+  <button type="button" id="reset">샘플 초기화</button>
+</header>
+<nav id="tabs" aria-label="목록 선택"></nav>
+<main>
+  <p id="load-error" class="hot" role="alert" hidden></p>
+  <section id="form"></section>
+  <section id="list"></section>
+  <details id="trash" hidden><summary>최근 지운 항목 (7일 보관)</summary><ul></ul></details>
+  <button type="button" id="connect">연결 설정</button>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="editor"></dialog>
+<script type="module" src="m.js"></script>
+</body>
+</html>
