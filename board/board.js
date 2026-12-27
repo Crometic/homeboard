@@ -1,5 +1,6 @@
 import { chooseAdapter, createApi } from '../shared/api.js';
 import { openConnectionDialog } from '../shared/connection.js';
+import { openMove } from '../shared/move.js';
 import { enableOffline } from '../shared/offline.js';
 import { startPolling } from '../shared/sync.js';
 import { createClock, el, toHm, toYmd } from '../shared/util.js';
@@ -98,7 +99,7 @@ function draw() {
   document.body.dataset.border = settings.border;
   const scrolled = window.scrollY;
   grid.replaceChildren();
-  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, addPhotos: pickPhotos, redraw: render };
+  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, moveShopping, addPhotos: pickPhotos, redraw: render };
   for (const item of currentLayout()) renderWidget(item, ctx);
   $('frames').replaceChildren(...FRAMES.map((frame) => el('button', {
     type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); if (editing) editor.decorate(); },
@@ -144,6 +145,11 @@ async function toggleShopping(item) {
     notice = `저장하지 못했습니다. ${error.message}`;
     render();
   }
+}
+
+function moveShopping(items) {
+  const reload = () => loadData().catch((error) => { notice = `옮겼지만 새 내용을 불러오지 못했습니다. ${error.message}`; render(); });
+  openMove({ items, today: toYmd(clock()), api, onSaved: reload });
 }
 
 // 지금 보여 줄 사진을 고르고, 바뀌었을 때만 읽는다.

@@ -65,6 +65,9 @@ dialog::backdrop { background: rgb(60 42 25 / .4); }
 #list .dinner p { padding: 0; }
 .dinner .buttons { margin-top: 6px; }
 #list .wide { margin-top: 14px; }
+#list #move { margin: 0 0 14px; }
+#list .turn { margin-top: 8px; }
+.turn button { flex: 1; }
 
 .review h3 { margin: 6px 4px 2px; font-size: 15px; color: var(--accent); }
 .change { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; min-height: 56px; padding: 6px 0; }
@@ -77,6 +80,8 @@ dialog::backdrop { background: rgb(60 42 25 / .4); }
 .change + .change { border-top: 1px solid var(--line); }
 .review select { min-height: 46px; font-size: 16px; }
 .review section > select { margin: 4px 0 6px; }
+.compare { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.compare input:not([type=checkbox]) { flex: 1 1 7em; width: 7em; }
 .change.saved { opacity: .45; }
 .change input:disabled { opacity: 1; background: none; padding-left: 4px; }
 .secret { -webkit-text-security: disc; }

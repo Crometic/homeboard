@@ -70,6 +70,31 @@ export const USED = {
   },
 };
 
+// 재료 양 사진: 기존 양과 사진 양을 나란히 보여 준다. 미리 골라 두지 않고, 사람이 체크한 것만 바꾼다.
+export const AMOUNT = {
+  ask: (ai, images, fridge, today) => ai.amounts(images, fridge, today),
+  nothing: ['재료를 찾지 못했습니다', '재료가 겹치지 않게 펼쳐 놓고 양이 보이게 찍어 주세요.'],
+  title: '기존 양과 사진 양을 비교했습니다',
+  help: '바꿀 것만 체크해 주세요. 사진 양은 고칠 수 있고, 체크하지 않은 것은 그대로 둡니다.',
+  label: (count) => `체크한 ${count}개 바꾸기`,
+  groups: [['differ', '재료별 양 (기존 양 → 사진 양)'], ['same', '양이 같은 것'], ['unknown', '냉장고 목록에 없는 것 (바꾸지 않음)']],
+  row({ kind, name, item, qty, sure }, { api }) {
+    if (kind !== 'differ') return { node: el('li', { class: 'change plain' }, el('span', { class: 'label' }, [name, qty].filter(Boolean).join(' '))), chosen: () => false };
+    const check = checkbox(false, name);
+    const amount = qtyInput(qty, '사진 양');
+    amount.setAttribute('aria-label', `${name} 사진 양`);
+    amount.addEventListener('change', () => { check.checked = true; }); // 손을 댄 줄은 고른 것으로 본다.
+    return {
+      node: el('li', { class: 'change' }, check, el('span', { class: 'label' }, name),
+        el('div', { class: 'compare wide-note' }, el('span', {}, item.qty || '수량 없음'), el('span', {}, '→'), amount),
+        noteOf(!qty && '사진에서 양을 알아보지 못함', !sure && '확실하지 않음')),
+      chosen: () => check.checked,
+      check: () => (amount.value.trim() ? '' : `"${name}"의 양을 적어 주세요.`),
+      save: () => api.update('fridge', item.id, { qty: amount.value.trim() }),
+    };
+  },
+};
+
 // 사진 -> 제안 -> 사람이 확인 -> 고른 것만 저장. 고르지 않은 것은 아무것도 바꾸지 않는다.
 export async function openPhotoReview({ mode, files, loadFridge, today, ai, api, onSaved }) {
   const { close, show, buttons } = openReview();
@@ -104,7 +129,7 @@ export async function openPhotoReview({ mode, files, loadFridge, today, ai, api,
     const rows = changes.map((change) => ({ kind: change.kind, ...mode.row(change, { api, today }) }));
     const saver = createSaver({ rows, label: mode.label, empty: '반영할 것을 골라 주세요', close, onSaved });
     show(
-      el('h2', {}, '이렇게 바꿀까요?'),
+      el('h2', {}, mode.title ?? '이렇게 바꿀까요?'),
       el('p', { class: 'sub' }, `${ai.demo ? '데모라서 정해진 예시입니다. ' : ''}${mode.help} (${took}초 걸림)`),
       mode.groups.map(([kind, title]) => {
         const nodes = rows.filter((row) => row.kind === kind).map((row) => row.node);

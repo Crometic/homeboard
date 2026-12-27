@@ -38,4 +38,12 @@ button { cursor: pointer; touch-action: manipulation; }
 .connection textarea { width: 100%; padding: 12px 16px; border: 0; border-radius: 16px; background: var(--inset); resize: none; word-break: break-all; user-select: text; -webkit-user-select: text; }
 .connection .buttons { display: flex; gap: 8px; }
 .connection button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--inset); }
+.connection.move form { max-height: 86vh; grid-template-rows: auto auto minmax(0, 1fr); }
+.move ul { overflow: auto; }
+.move label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 18px; color: var(--ink); }
+.move li + li { border-top: 1px solid var(--line); }
+.move input { flex: none; appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0; border: 2px solid var(--sub); border-radius: 50%; }
+.move input:checked { background: var(--accent); border-color: var(--accent); }
+.move button:disabled { opacity: .55; }
 .connection button.primary { flex: 1; background: var(--accent); color: var(--card); font-weight: 700; }
+.connection.move button.primary { padding: 0 8px; }

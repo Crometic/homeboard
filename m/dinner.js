@@ -1,14 +1,33 @@
 import { chosenDinner, suggestDinners, toRow, urgentUses } from '../shared/dinner.js';
 import { el, newId } from '../shared/util.js';
 
-// 저녁 탭. 제미나이 추천은 오늘 다시 받을 때까지 이 화면에만 남는다.
-let aiDinners = null;
+// 저녁 탭. 제미나이 추천은 받을 때마다 쌓아 두고 되돌릴 수 있다. 오늘 하루, 이 기기에만 남는다.
+// { day, lists: [추천 목록], at }. at이 -1이면 기본 추천을 보고 있는 것이다.
+const MAX_LISTS = 8;
+const keyOf = (mode) => `homeboard.dinners.${mode}`;
 
-// host: { data, today, ai, act(task, done), api, toast, needKey(run), redraw }
+function readHistory(mode, today) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(keyOf(mode)));
+    if (saved?.day === today && Array.isArray(saved.lists) && (saved.at === -1 || saved.lists[saved.at])) return saved;
+  } catch { /* 망가진 기록은 없는 것으로 본다. */ }
+  return { day: today, lists: [], at: -1 };
+}
+
+// host: { data, today, mode, ai, act(task, done), api, toast, needKey(run), redraw }
 export function renderDinner(host) {
   const { data, today, api, act, toast } = host;
   const chosen = chosenDinner(data?.lists.dinner, today);
-  const dinners = aiDinners?.day === today ? aiDinners.list : suggestDinners(data?.lists.fridge ?? [], today, 5);
+  const { lists, at } = readHistory(host.mode, today);
+  const go = (next) => {
+    try {
+      localStorage.setItem(keyOf(host.mode), JSON.stringify({ day: today, lists, at, ...next }));
+    } catch {
+      toast('이 기기에 추천을 보관하지 못했습니다.');
+    }
+    host.redraw();
+  };
+  const dinners = lists[at] ?? suggestDinners(data?.lists.fridge ?? [], today, 5);
   const wanted = new Set((data?.lists.shopping ?? []).filter((item) => !item.done).map((item) => item.name));
 
   const choose = (dinner) => {
@@ -29,13 +48,14 @@ export function renderDinner(host) {
     button.disabled = true;
     button.textContent = '메뉴를 고르고 있습니다';
     try {
-      const list = await host.ai.dinners(data.lists.fridge, today);
+      const list = await host.ai.dinners(data.lists.fridge, today, lists.flat().map(({ title }) => title));
       if (!list.length) throw new Error('추천을 받지 못했습니다. 다시 시도해 주세요.');
-      aiDinners = { day: today, list };
+      const kept = [...lists, list].slice(-MAX_LISTS);
+      go({ lists: kept, at: kept.length - 1 });
     } catch (error) {
-      toast(error.message);
+      toast(error.message); // 보던 목록은 그대로 둔다.
+      host.redraw();
     }
-    host.redraw();
   };
 
   const urgentLine = (dinner) => {
@@ -56,8 +76,12 @@ export function renderDinner(host) {
       el('p', { class: 'sub' }, chosen ? '아이패드에 나오고 있습니다.' : '아래에서 고르면 아이패드에 나옵니다.'),
       chosen ? buyButton(chosen) : null),
     list: [
+      lists.length ? el('h3', {}, at < 0 ? '기본 추천' : `제미나이 추천 ${at + 1}/${lists.length}`) : '',
       dinners.length ? el('ul', {}, dinners.map(card)) : el('p', { class: 'sub' }, data?.lists.fridge.length ? '지금 재료에 맞는 기본 추천이 없습니다. 기한 지난 재료는 쓰지 않습니다.' : '냉장고에 재료를 먼저 넣어 주세요.'),
-      data?.lists.fridge.length ? el('button', { type: 'button', class: 'wide', onclick: (event) => { const button = event.currentTarget; host.needKey(() => ask(button)); } }, '제미나이에게 추천받기') : '',
+      data?.lists.fridge.length ? el('button', { type: 'button', class: 'wide', onclick: (event) => { const button = event.currentTarget; host.needKey(() => ask(button)); } }, lists.length ? '다시 받기' : '제미나이에게 추천받기') : '',
+      lists.length ? el('div', { class: 'buttons turn' },
+        at >= 0 ? el('button', { type: 'button', onclick: () => go({ at: at - 1 }) }, at ? '이전 목록으로 되돌리기' : '기본 추천으로 되돌리기') : null,
+        at < lists.length - 1 ? el('button', { type: 'button', onclick: () => go({ at: at + 1 }) }, '다음 목록 보기') : null) : '',
     ],
   };
 }

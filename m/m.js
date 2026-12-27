@@ -2,6 +2,7 @@ import { chooseAdapter, createApi } from '../shared/api.js';
 import { openConnectionDialog } from '../shared/connection.js';
 import { createAi } from '../shared/ai.js';
 import { readKey } from '../shared/gemini.js';
+import { openMove } from '../shared/move.js';
 import { enableOffline } from '../shared/offline.js';
 import { expiryStatus, sortByExpiry } from '../shared/shelf-life.js';
 import { createClock, el, newId, shortDate, toYmd } from '../shared/util.js';
@@ -9,7 +10,7 @@ import { renderDinner } from './dinner.js';
 import { ITEM_FORMS, eventForm } from './forms.js';
 import { openKeyDialog } from './key.js';
 import { openImport } from './import.js';
-import { STOCK, USED, openPhotoReview } from './photo.js';
+import { AMOUNT, STOCK, USED, openPhotoReview } from './photo.js';
 
 const TABS = [['shopping', '장보기'], ['fridge', '냉장고'], ['memo', '메모'], ['events', '일정'], ['dinner', '저녁']];
 
@@ -97,11 +98,12 @@ function photoButton(label, mode, name) {
 
 const fridgeTools = () => el('div', { class: 'tools' },
   photoButton('사진으로 냉장고 정리', STOCK, 'photo-entry'),
+  photoButton('사진으로 재료 양 비교', AMOUNT, 'amount-entry'),
   photoButton('사진으로 쓴 재료 빼기', USED, 'used-entry'),
   el('button', { type: 'button', class: 'wide', id: 'import', onclick: () => openImport({ loadFridge, today: today(), api, onSaved: afterSaving }) }, '엑셀·CSV로 한 번에 넣기'));
 
 function renderDinnerTab() {
-  const { top, list } = renderDinner({ data, today: today(), ai, api, act, toast, needKey, redraw: () => { if (tab === 'dinner') renderDinnerTab(); } });
+  const { top, list } = renderDinner({ data, today: today(), mode: adapter.mode, ai, api, act, toast, needKey, redraw: () => { if (tab === 'dinner') renderDinnerTab(); } });
   $('form').replaceChildren(top);
   $('list').replaceChildren(...list);
 }
@@ -191,6 +193,13 @@ function renderList() {
     group ? el('h3', {}, group) : '',
     el('ul', {}, rows.filter((row) => row.group === group).map((row) => itemRow(list, row))),
   ]));
+  const done = list === 'shopping' ? data.lists.shopping.filter((item) => item.done) : [];
+  if (done.length) {
+    $('list').prepend(el('button', {
+      type: 'button', class: 'wide', id: 'move', 'aria-haspopup': 'dialog',
+      onclick: () => openMove({ items: done, today: today(), api, onSaved: (text) => { toast(text); refresh(); } }),
+    }, `체크한 ${done.length}개 이동`));
+  }
   if (!rows.length) $('list').append(el('p', { class: 'sub' }, '아직 없습니다. 위에서 추가하세요.'));
   const trash = data.trash[list];
   $('trash').hidden = !trash.length;
