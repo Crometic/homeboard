@@ -103,6 +103,7 @@ footer button::after { content: ""; position: absolute; inset: -10px -2px -8px; 
 .dish { display: flex; align-items: baseline; gap: 12px; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .dish .right { margin-left: auto; font-size: 15px; font-weight: 400; white-space: nowrap; }
 .credit { font-size: 13px; }
+.original { font-size: 14px; line-height: 1.3; }
 .soft { flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 .widget.news { padding: 8px 24px; }
@@ -128,11 +129,12 @@ footer button::after { content: ""; position: absolute; inset: -10px -2px -8px; 
 .widget.music .spotify { top: auto; bottom: 3px; display: grid; place-items: center; text-decoration: none; }
 .widget.music .credit { margin-right: 100px; }
 .widget.art .next { right: 10px; bottom: 14px; }
-.widget.art .caption, .widget.art .credit { padding-right: 84px; }
+.widget.art :is(.caption, .original, .credit) { margin-right: 84px; }
 
 .widget.art { padding: 22px 24px 16px; }
-.picture { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.picture { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
 .picture img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 2px 6px var(--lift), 0 10px 24px var(--lift); }
+.picture .open { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
 .caption { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; font-size: 21px; line-height: 1.3; }
 .caption .sub { font-size: 16px; }
 .widget.photo { padding: 0; }

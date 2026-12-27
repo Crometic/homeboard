@@ -19,7 +19,7 @@ a { color: inherit; }
   <p>위키미디어 공용의 녹음을 그곳에서 만든 MP3로 바로 재생합니다. 내용은 바꾸지 않았습니다.</p>
   <ul id="music"></ul>
   <h2>오늘의 명화</h2>
-  <p>미술관이 CC0로 공개한 소장품 사진입니다.</p>
+  <p>미술관이 CC0로 공개한 소장품 사진입니다. 원제는 미술관이 적은 제목이고, 설명은 미술관 해설을 바탕으로 짧게 다시 쓴 것입니다.</p>
   <ul id="art"></ul>
   <h2>뉴스와 날씨</h2>
   <p>뉴스 제목은 SBS 뉴스 RSS, 날씨와 미세먼지는 Open-Meteo에서 가져옵니다.</p>
@@ -30,8 +30,8 @@ import { MUSIC } from './board/content/music.js';
 import { el } from './shared/util.js';
 
 const link = (href, text) => (href ? el('a', { href, target: '_blank', rel: 'noopener' }, text) : text);
-document.getElementById('music').append(...MUSIC.map((m) => el('li', {}, `${m.composer}, `, link(m.source, m.title), `. 연주 ${m.performer}. `, link(m.licenseUrl, m.license))));
-document.getElementById('art').append(...ARTWORKS.map((a) => el('li', {}, `${a.artist}, `, link(a.image, a.title), `, ${a.year}. ${a.museum}`)));
+document.getElementById('music').append(...MUSIC.map((m) => el('li', {}, `${m.composer}, `, link(m.source, m.title), ` (${m.original}). 연주 ${m.performer}. `, link(m.licenseUrl, m.license))));
+document.getElementById('art').append(...ARTWORKS.map((a) => el('li', {}, `${a.artist}, `, link(a.image, a.title), ` (${a.original}), ${a.year}. ${a.museum}`)));
 </script>
 </body>
 </html>

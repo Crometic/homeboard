@@ -31,6 +31,8 @@ function toggle() {
 
 function play() {
   if (audio.src !== piece.audio || audio.error) audio.src = piece.audio;
+  // 잠금 화면의 재생기에 페이지 이름 대신 곡 이름이 나오게 한다.
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: piece.title, artist: piece.composer, album: piece.original });
   audio.play().catch((error) => {
     if (error.name === 'AbortError') return; // 불러오는 중에 멈추거나 다음 곡으로 넘긴 것은 고장이 아니다.
     failed = true;
@@ -59,7 +61,7 @@ export default {
     button = el('button', { type: 'button', class: 'soft', onclick: toggle });
     message = el('p', { class: 'credit sub oneline' });
     body.append(
-      el('div', { class: 'piece' }, el('div', {}, el('p', { class: 'dish oneline' }, piece.title), el('p', { class: 'sub oneline' }, piece.composer)), button),
+      el('div', { class: 'piece' }, el('div', {}, el('p', { class: 'dish oneline' }, piece.title), el('p', { class: 'original sub oneline' }, piece.original), el('p', { class: 'sub oneline' }, piece.composer)), button),
       message,
       el('a', { class: 'next spotify', href: spotifyUrl(piece), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${piece.title} 스포티파이에서 찾기`, onclick: () => audio.pause() }, '스포티파이'),
       el('button', { type: 'button', class: 'next', onclick: () => skip(today, redraw) }, '다음 곡'),
