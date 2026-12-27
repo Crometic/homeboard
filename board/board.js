@@ -5,7 +5,7 @@ import { enableOffline } from '../shared/offline.js';
 import { startPolling } from '../shared/sync.js';
 import { createClock, el, toHm, toYmd } from '../shared/util.js';
 import { fetchWeather } from '../shared/weather.js';
-import { editItem, openList } from './contents.js';
+import { editItem, openDinner, openList } from './contents.js';
 import { createEditor, minOf } from './edit.js';
 import { FRAMES } from './layout.js';
 import { addPhotos, photoKeys, photoUrl, removePhoto } from './photos.js';
@@ -165,7 +165,7 @@ function moveShopping(items) {
 // 화면 편집 중에는 끌기만 받고 내용 창은 열지 않는다.
 function showList(list) {
   if (editing || listing) return;
-  listing = openList(list, { getData: () => state.data, today, api, reload, onClose: () => { listing = null; } });
+  listing = (list === 'dinner' ? openDinner : openList)(list, { getData: () => state.data, today, api, reload, onClose: () => { listing = null; } });
 }
 
 function edit(list, item) {

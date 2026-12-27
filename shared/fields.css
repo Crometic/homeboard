@@ -24,6 +24,11 @@
 :where(.fields) .item .right.hot { padding: 3px 11px; border-radius: 999px; background: var(--accent-soft); font-weight: 600; }
 :where(.fields) .item .right.expired { padding: 2px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); }
 :where(.fields) .item.done .label { text-decoration: line-through; color: var(--sub); }
+:where(.fields) .dinner { display: grid; gap: 6px; padding: 16px 0; }
+:where(.fields) .dinner + .dinner { border-top: 1px solid var(--line); }
+:where(.fields) .dinner strong { font-size: 18px; }
+:where(.fields) .dinner .buttons { margin-top: 6px; }
+:where(.fields) .turn button { flex: 1; }
 
 /* 좁은 폰에서도 날짜와 시간이 잘리지 않게 한다. */
 .pair.even input:is([type=date], [type=time]) { padding-inline: 10px 6px; }
@@ -40,3 +45,10 @@
 .listing h3:first-child { margin-top: 0; }
 .listing h2 .sub { font-size: 16px; font-weight: 400; }
 .night .fields { color-scheme: dark; }
+.listing .card { display: grid; gap: 6px; padding: 12px 16px; background: var(--inset); border-radius: 18px; }
+.listing .card h2 { font-size: 18px; }
+.listing .card button { justify-self: start; background: var(--card); }
+.listing button.wide { width: 100%; margin-top: 10px; }
+.listing button:is(.wide, .soft) { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.listing .turn { margin-top: 8px; }
+.listing button:disabled { opacity: .55; }

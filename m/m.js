@@ -7,8 +7,8 @@ import { enableOffline } from '../shared/offline.js';
 import { buildForm, listNodes, openEditor } from '../shared/editor.js';
 import { FORMS } from '../shared/forms.js';
 import { createClock, el, newId, toYmd } from '../shared/util.js';
-import { renderDinner } from './dinner.js';
-import { openKeyDialog } from './key.js';
+import { renderDinner } from '../shared/dinner-view.js';
+import { openKeyDialog } from '../shared/key.js';
 import { openImport } from './import.js';
 import { AMOUNT, STOCK, USED, openPhotoReview } from './photo.js';
 

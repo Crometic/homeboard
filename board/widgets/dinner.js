@@ -4,6 +4,7 @@ import { el } from '../../shared/util.js';
 export default {
   id: 'dinner',
   title: '오늘 저녁',
+  list: 'dinner',
   min: { w: 6, h: 4 },
   render(body, { data, today }) {
     const chosen = chosenDinner(data?.lists.dinner, today);

@@ -1,4 +1,8 @@
 import { TITLES, listNodes, openEditor, showDialog } from '../shared/editor.js';
+import { createAi } from '../shared/ai.js';
+import { renderDinner } from '../shared/dinner-view.js';
+import { readKey } from '../shared/gemini.js';
+import { openKeyDialog } from '../shared/key.js';
 import { el } from '../shared/util.js';
 
 const IDLE_MS = 5 * 60_000;
@@ -37,20 +41,69 @@ export function openList(list, { getData, today, api, reload, onClose }) {
 
   const count = el('span', { class: 'sub' });
   draw();
+  openSheet({ title: TITLES[list], count, message, body, onClose, extra: el('button', { type: 'button', onclick: () => edit(null) }, '추가') });
+  return { draw };
+}
+
+// 오늘 저녁 고르기. 내용과 동작은 폰의 저녁 탭(dinner-view.js)과 같다.
+export function openDinner(_, { getData, today, api, reload, onClose }) {
+  const ai = createAi(api.mode === 'demo');
+  const body = el('div', { class: 'scroll' });
+  const message = el('p', { class: 'suggestion', role: 'status', hidden: true });
+  const toast = (text) => { message.textContent = text; message.hidden = false; };
+  let asking = false;
+  let saving = false;
+
+  const act = async (task, done) => {
+    if (saving) return;
+    saving = true;
+    try {
+      await task();
+      done();
+    } catch (error) {
+      toast(`저장하지 못했습니다. ${error.message} 다시 눌러 주세요.`);
+    }
+    await reload();
+    saving = false;
+  };
+  const needKey = async (run) => {
+    if (!ai.demo && !readKey()) {
+      openKeyDialog(() => toast('키를 저장했습니다. 버튼을 다시 눌러 주세요.'));
+      return;
+    }
+    message.hidden = true;
+    asking = true;
+    await run();
+    asking = false;
+    redraw();
+  };
+
+  function redraw() {
+    const { scrollTop } = body;
+    const { top, list } = renderDinner({ data: getData(), today: today(), mode: api.mode, ai, api, act, toast, needKey, redraw: showNew });
+    body.replaceChildren(top, ...list);
+    body.scrollTop = scrollTop;
+  }
+  // 다른 추천 목록으로 바뀌면 처음부터 보여 준다.
+  const showNew = () => { redraw(); body.scrollTop = 0; };
+  redraw();
+  openSheet({ title: '오늘 저녁', message, body, onClose });
+  // 추천을 기다리는 동안에는 1분 갱신이 '고르고 있습니다' 단추를 되살리지 않게 한다.
+  return { draw: () => { if (!asking) redraw(); } };
+}
+
+function openSheet({ title, count, message, body, extra, onClose }) {
   const dialog = showDialog({
-    label: `${TITLES[list]} 전체 목록`,
+    label: count ? `${title} 전체 목록` : title,
     name: 'listing',
     idle: IDLE_MS,
     onClose,
     content: el('form', { onsubmit: (event) => event.preventDefault() },
-      el('h2', {}, TITLES[list], count),
+      el('h2', {}, title, count),
       message,
       body,
-      el('div', { class: 'buttons' },
-        el('button', { type: 'button', onclick: () => edit(null) }, '추가'),
-        el('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => dialog.close() }, '닫기'))),
+      el('div', { class: 'buttons' }, extra, el('button', { type: 'button', class: 'primary', autofocus: true, onclick: () => dialog.close() }, '닫기'))),
   });
   // 바깥을 눌러도 닫힌다.
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-  return { draw };
 }

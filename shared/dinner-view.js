@@ -1,7 +1,7 @@
-import { chosenDinner, suggestDinners, toRow, urgentUses } from '../shared/dinner.js';
-import { el, newId } from '../shared/util.js';
+import { chosenDinner, suggestDinners, toRow, urgentUses } from './dinner.js';
+import { el, newId } from './util.js';
 
-// 저녁 탭. 제미나이 추천은 받을 때마다 쌓아 두고 되돌릴 수 있다. 오늘 하루, 이 기기에만 남는다.
+// 폰의 저녁 탭과 보드의 오늘 저녁 창이 함께 쓴다. 제미나이 추천은 받을 때마다 쌓아 두고 되돌릴 수 있다. 오늘 하루, 이 기기에만 남는다.
 // { day, lists: [추천 목록], at }. at이 -1이면 기본 추천을 보고 있는 것이다.
 const MAX_LISTS = 8;
 const keyOf = (mode) => `homeboard.dinners.${mode}`;
@@ -73,7 +73,7 @@ export function renderDinner(host) {
   return {
     top: el('section', { class: 'card' },
       el('h2', {}, chosen ? chosen.title : '오늘 저녁을 아직 안 정했습니다'),
-      el('p', { class: 'sub' }, chosen ? '아이패드에 나오고 있습니다.' : '아래에서 고르면 아이패드에 나옵니다.'),
+      el('p', { class: 'sub' }, chosen ? '보드에 나오고 있습니다.' : '아래에서 고르면 보드에 나옵니다.'),
       chosen ? buyButton(chosen) : null),
     list: [
       lists.length ? el('h3', {}, at < 0 ? '기본 추천' : `제미나이 추천 ${at + 1}/${lists.length}`) : '',
