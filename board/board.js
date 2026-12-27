@@ -8,6 +8,7 @@ import { createEditor, minOf } from './edit.js';
 import { FRAMES } from './layout.js';
 import { addPhotos, photoKeys, photoUrl, removePhoto } from './photos.js';
 import { layoutOf, readSettings, saveSettings } from './settings.js';
+import { dressSection, growToFit, readStack } from './stack.js';
 import { WIDGETS } from './widgets/index.js';
 import { isPlaying } from './widgets/music.js';
 
@@ -62,13 +63,24 @@ function changeSettings(patch) {
   draw();
 }
 
-const currentLayout = () => layoutOf(settings, settings.frame, minOf);
+// 좁은 화면은 한 줄로 늘어서므로 배치도 따로 갖는다. 고친 적이 없으면 가로 배치에 있는 위젯을 정해진 순서로 보여 준다.
+function currentLayout() {
+  const layout = layoutOf(settings, settings.frame, minOf);
+  return NARROW.matches ? readStack(settings.stacks?.[settings.frame], WIDGETS.map(({ id }) => id), layout) : layout;
+}
 
-function renderWidget({ id, x, y, w, h }, ctx) {
+function saveLayout(layout) {
+  const key = NARROW.matches ? 'stacks' : 'layouts';
+  changeSettings({ [key]: { ...settings[key], [settings.frame]: layout } });
+}
+
+function renderWidget(item, ctx) {
+  const { id, x, y, w, h } = item;
   const widget = WIDGETS.find((item) => item.id === id);
   const body = el('div', { class: 'body' });
   const section = el('section', { class: `widget ${id}` }, widget?.title ? el('h2', {}, widget.title) : null, body);
-  section.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
+  if (NARROW.matches) dressSection(section, item);
+  else section.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
   grid.append(section); // 넘침 계산을 위해 먼저 화면에 붙인다.
   try {
     widget.render(body, ctx);
@@ -76,6 +88,7 @@ function renderWidget({ id, x, y, w, h }, ctx) {
     console.error(`위젯 오류: ${id}`, error);
     body.replaceChildren(el('p', { class: 'sub' }, '이 칸을 표시하지 못했습니다.'));
   }
+  if (NARROW.matches && h) growToFit(section);
 }
 
 function draw() {
@@ -86,12 +99,9 @@ function draw() {
   const scrolled = window.scrollY;
   grid.replaceChildren();
   const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, addPhotos: pickPhotos, redraw: render };
-  // 좁은 화면은 한 줄로 늘어서므로, 배치를 고쳤더라도 늘 같은 순서로 보여 준다.
-  const order = (item) => WIDGETS.findIndex(({ id }) => id === item.id);
-  const layout = NARROW.matches ? [...currentLayout()].sort((a, b) => order(a) - order(b)) : currentLayout();
-  for (const item of layout) renderWidget(item, ctx);
+  for (const item of currentLayout()) renderWidget(item, ctx);
   $('frames').replaceChildren(...FRAMES.map((frame) => el('button', {
-    type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); },
+    type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); if (editing) editor.decorate(); },
   }, frame.title)));
   renderStatus(now);
   if (window.scrollY !== scrolled) window.scrollTo(0, scrolled); // 다시 그려도 보던 자리를 지킨다.
@@ -174,9 +184,10 @@ function pickPhotos() {
 const editor = createEditor({
   grid,
   panel: $('panel'),
+  isNarrow: () => NARROW.matches,
   getLayout: currentLayout,
-  setLayout: (layout) => changeSettings({ layouts: { ...settings.layouts, [settings.frame]: layout } }),
-  resetLayout: () => changeSettings({ layouts: { ...settings.layouts, [settings.frame]: undefined } }),
+  setLayout: saveLayout,
+  resetLayout: () => saveLayout(undefined),
   getSettings: () => settings,
   change: changeSettings,
   addPhotos: pickPhotos,
@@ -190,6 +201,7 @@ function setEditing(on) {
   document.body.classList.toggle('editing', on);
   $('panel').hidden = !on;
   refreshView();
+  if (NARROW.matches) window.scrollTo(0, 0);
 }
 
 function turnFrame(now) {
@@ -218,11 +230,20 @@ let width = innerWidth;
 window.addEventListener('resize', () => {
   if (innerWidth === width) return;
   width = innerWidth;
-  if (editing && NARROW.matches) setEditing(false);
-  else render();
+  refreshView(); // 편집 중에 돌리면 그 방향의 배치를 이어서 고친다.
 });
 $('edit').onclick = () => setEditing(!editing);
+$('edit-top').onclick = () => setEditing(true);
 tick();
+// 폰 편집 앱의 '보드 화면 편집'에서 오면 바로 편집을 연다.
+const params = new URLSearchParams(location.search);
+const wantsEdit = params.has('edit');
+params.delete('edit');
+$('contents').search = params;
+if (wantsEdit) {
+  history.replaceState(null, '', `${location.pathname}${String(params) ? `?${params}` : ''}`);
+  setEditing(true);
+}
 startPolling(loadData);
 startPolling(loadWeather, { interval: WEATHER_MS, maxInterval: WEATHER_MS });
 window.addEventListener('load', enableOffline);

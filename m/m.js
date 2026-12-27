@@ -214,6 +214,11 @@ if (adapter.mode === 'demo') {
   $('offline').onchange = (event) => { adapter.offline = event.target.checked; refresh(); };
   $('reset').onclick = () => { adapter.reset(); refresh(); };
 }
+// 시험용 주소(?demo, ?now)는 보드로 갈 때도 이어진다.
+const params = new URLSearchParams(location.search);
+$('go-board').search = params;
+params.set('edit', '1');
+$('go-edit').search = params;
 $('connect').onclick = openConnectionDialog;
 $('key').onclick = () => openKeyDialog(() => toast('제미나이 키를 저장했습니다.'));
 selectTab(tab);

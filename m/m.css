@@ -5,6 +5,8 @@ button:disabled { opacity: .55; }
 
 #demo { display: flex; align-items: center; gap: 14px; padding: 8px 6px 0; font-size: 14px; color: var(--sub); }
 #demo button { margin-left: auto; padding: 0; background: none; }
+#go { display: flex; gap: 8px; padding-top: calc(12px + env(safe-area-inset-top)); }
+#go a { flex: 1; display: grid; place-items: center; min-height: 46px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; text-decoration: none; }
 #tabs { position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 12px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--bg); }
 #tabs button { padding: 0 4px; background: none; color: var(--sub); }
 #tabs button[aria-pressed=true] { background: var(--card); color: var(--accent); font-weight: 700; box-shadow: var(--shadow); }

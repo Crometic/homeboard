@@ -1,13 +1,15 @@
 import { el } from '../shared/util.js';
 import { COLUMNS, FRAMES, ROWS, insert, move, place } from './layout.js';
 import { BORDERS } from './settings.js';
+import { decorateStack } from './stack.js';
 import { WIDGETS } from './widgets/index.js';
 
 const nameOf = (widget) => widget.name ?? widget.title;
 export const minOf = (id) => WIDGETS.find((widget) => widget.id === id)?.min;
 
 // 화면 편집. 위젯 위에 투명한 덮개를 씌워 끌기와 크기 조절을 받고, 결과 배치는 board.js에 넘긴다.
-// host: { grid, panel, getLayout, setLayout, getSettings, change(patch), resetLayout, addPhotos, removePhoto, photoCount, done }
+// 폰과 세로 화면의 옮기기와 크기 조절은 stack.js가 맡는다.
+// host: { grid, panel, isNarrow, getLayout, setLayout, getSettings, change(patch), resetLayout, addPhotos, removePhoto, photoCount, done }
 export function createEditor(host) {
   let message = '';
 
@@ -61,6 +63,11 @@ export function createEditor(host) {
   // 위젯을 그린 뒤 덮개와 손잡이를 붙인다.
   function decorate() {
     const layout = host.getLayout();
+    if (host.isNarrow()) {
+      decorateStack({ grid: host.grid, layout, nameOf: (id) => nameOf(WIDGETS.find((widget) => widget.id === id)), commit });
+      drawPanel();
+      return;
+    }
     for (const item of layout) {
       const widget = WIDGETS.find(({ id }) => id === item.id);
       const section = host.grid.querySelector(`.widget.${item.id}`);
@@ -80,7 +87,13 @@ export function createEditor(host) {
     const settings = host.getSettings();
     const layout = host.getLayout();
     const spare = WIDGETS.filter((widget) => !layout.some((item) => item.id === widget.id));
-    const add = (widget) => commit(insert(layout, widget.id, minOf), `${nameOf(widget)} 넣을 자리가 없습니다. 다른 위젯을 빼거나 줄여 주세요.`);
+    const add = (widget) => {
+      if (!host.isNarrow()) { addToGrid(widget); return; }
+      commit([{ id: widget.id }, ...layout]);
+      host.grid.firstElementChild.scrollIntoView({ block: 'center' });
+      say(`${nameOf(widget)} 위젯을 맨 위에 넣었습니다.`);
+    };
+    const addToGrid = (widget) => commit(insert(layout, widget.id, minOf), `${nameOf(widget)} 넣을 자리가 없습니다. 다른 위젯을 빼거나 줄여 주세요.`);
     host.panel.replaceChildren(
       group('틀', FRAMES.map((frame) => choice(frame.title, frame.id === settings.frame, () => { message = ''; host.change({ frame: frame.id }); decorate(); }))),
       group('테두리', BORDERS.map(([id, label]) => choice(label, id === settings.border, () => { host.change({ border: id }); decorate(); }))),
@@ -91,7 +104,7 @@ export function createEditor(host) {
         el('span', { class: 'label' }, `${host.photoCount()}장`)),
       group('넣기', spare.length ? spare.map((widget) => el('button', { type: 'button', onclick: () => add(widget) }, nameOf(widget))) : el('span', { class: 'label' }, '모두 나와 있습니다')),
       el('div', { class: 'group end' },
-        el('span', { class: 'label', role: 'status' }, message || '끌어서 옮기고, 오른쪽 아래 모서리로 크기를 바꿉니다.'),
+        el('span', { class: 'label', role: 'status' }, message || (host.isNarrow() ? '‘옮기기’를 끌어 순서를, 오른쪽 아래 모서리를 끌어 크기를 바꿉니다.' : '끌어서 옮기고, 오른쪽 아래 모서리로 크기를 바꿉니다.')),
         el('button', { type: 'button', onclick: () => { message = ''; host.resetLayout(); decorate(); } }, '처음 배치로'),
         el('button', { type: 'button', class: 'primary', onclick: host.done }, '완료')),
     );
