@@ -17,6 +17,7 @@ const WEATHER_MS = 30 * 60_000;
 const TURN_MS = 10 * 60_000; // 사진 넘기기와 틀 자동 전환 간격
 const RELOAD_HOUR = 4; // 새로 올린 화면 파일을 새벽에 한 번 받는다.
 const HOUR_MS = 3_600_000;
+const NARROW = matchMedia('(max-width: 1000px)'); // 폰과 세로 화면. board.css와 같은 값
 
 const clock = createClock();
 const api = createApi(chooseAdapter(clock));
@@ -82,13 +83,18 @@ function draw() {
   const hour = now.getHours();
   document.body.classList.toggle('night', hour >= NIGHT.from || hour < NIGHT.to);
   document.body.dataset.border = settings.border;
+  const scrolled = window.scrollY;
   grid.replaceChildren();
   const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, addPhotos: pickPhotos };
-  for (const item of currentLayout()) renderWidget(item, ctx);
+  // 좁은 화면은 한 줄로 늘어서므로, 배치를 고쳤더라도 늘 같은 순서로 보여 준다.
+  const order = (item) => WIDGETS.findIndex(({ id }) => id === item.id);
+  const layout = NARROW.matches ? [...currentLayout()].sort((a, b) => order(a) - order(b)) : currentLayout();
+  for (const item of layout) renderWidget(item, ctx);
   $('frames').replaceChildren(...FRAMES.map((frame) => el('button', {
     type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); },
   }, frame.title)));
   renderStatus(now);
+  if (window.scrollY !== scrolled) window.scrollTo(0, scrolled); // 다시 그려도 보던 자리를 지킨다.
 }
 
 // 편집 중에는 다시 그리지 않는다. 끌고 있는 위젯이 사라지기 때문이다.
@@ -207,6 +213,14 @@ function tick() {
 
 $('demo').hidden = api.mode !== 'demo';
 $('connect').onclick = openConnectionDialog;
+// 화면을 돌리면 칸에 맞춰 다시 접는다. 폰 주소창이 접힐 때처럼 높이만 바뀌면 넘어간다.
+let width = innerWidth;
+window.addEventListener('resize', () => {
+  if (innerWidth === width) return;
+  width = innerWidth;
+  if (editing && NARROW.matches) setEditing(false);
+  else render();
+});
 $('edit').onclick = () => setEditing(!editing);
 tick();
 startPolling(loadData);

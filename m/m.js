@@ -8,7 +8,8 @@ import { createClock, el, newId, shortDate, toYmd } from '../shared/util.js';
 import { renderDinner } from './dinner.js';
 import { ITEM_FORMS, eventForm } from './forms.js';
 import { openKeyDialog } from './key.js';
-import { openPhotoReview } from './photo.js';
+import { openImport } from './import.js';
+import { STOCK, USED, openPhotoReview } from './photo.js';
 
 const TABS = [['shopping', '장보기'], ['fridge', '냉장고'], ['memo', '메모'], ['events', '일정'], ['dinner', '저녁']];
 
@@ -79,21 +80,25 @@ function buildForm(form, label, save, extra = []) {
 // 제미나이가 필요한 일은 키부터 확인한다. 데모는 키 없이 예시로 동작한다.
 const needKey = (run) => (ai.demo || readKey() ? run() : openKeyDialog(() => toast('키를 저장했습니다. 버튼을 다시 눌러 주세요.')));
 
-function photoButton() {
+const loadFridge = async () => (await api.snapshot()).lists.fridge;
+const afterSaving = async (count) => { if (count) toast(`${count}개를 반영했습니다.`); await refresh(); };
+
+function photoButton(label, mode, name) {
   const picker = el('input', {
     type: 'file', accept: 'image/*', multiple: true, hidden: true,
     onchange() {
       const files = [...picker.files];
       picker.value = '';
-      if (!files.length) return;
-      openPhotoReview({
-        files, loadFridge: async () => (await api.snapshot()).lists.fridge, today: today(), ai, api,
-        onSaved: async (count) => { if (count) toast(`${count}개를 반영했습니다.`); await refresh(); },
-      });
+      if (files.length) openPhotoReview({ mode, files, loadFridge, today: today(), ai, api, onSaved: afterSaving });
     },
   });
-  return el('div', { class: 'photo-entry' }, picker, el('button', { type: 'button', class: 'wide', onclick: () => needKey(() => picker.click()) }, '사진으로 냉장고 정리'));
+  return el('div', { class: name }, picker, el('button', { type: 'button', class: 'wide', onclick: () => needKey(() => picker.click()) }, label));
 }
+
+const fridgeTools = () => el('div', { class: 'tools' },
+  photoButton('사진으로 냉장고 정리', STOCK, 'photo-entry'),
+  photoButton('사진으로 쓴 재료 빼기', USED, 'used-entry'),
+  el('button', { type: 'button', class: 'wide', id: 'import', onclick: () => openImport({ loadFridge, today: today(), api, onSaved: afterSaving }) }, '엑셀·CSV로 한 번에 넣기'));
 
 function renderDinnerTab() {
   const { top, list } = renderDinner({ data, today: today(), ai, api, act, toast, needKey, redraw: () => { if (tab === 'dinner') renderDinnerTab(); } });
@@ -114,7 +119,7 @@ function renderAddForm(focus = false) {
   const node = list === 'events'
     ? buildForm(eventForm(today()), '일정 추가', async (event) => { await api.addEvent({ id, ...event }); await saved(); })
     : buildForm(ITEM_FORMS[list](null, today()), '추가', async (item) => { await api.add(list, { id, ...item }); await saved(); });
-  $('form').replaceChildren(...(list === 'fridge' ? [photoButton()] : []), node);
+  $('form').replaceChildren(...(list === 'fridge' ? [fridgeTools()] : []), node);
   if (focus) node.querySelector('input, textarea').focus();
 }
 
@@ -133,20 +138,22 @@ function openEditor(list, item) {
   dialog.showModal();
 }
 
+const FRIDGE_GROUPS = { past: '기한 지남 (저녁 추천에 쓰지 않음)', soon: '먼저 쓸 것 (3일 안)', ok: '여유 있는 것', none: '날짜 없는 것' };
+
 const ROWS = {
   shopping: (items) => [...items]
     .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
     .map((item) => ({ item, label: item.name, note: item.qty })),
   fridge: (items) => sortByExpiry(items, today()).map((item) => {
     const status = expiryStatus(item, today());
-    return { item, label: item.qty ? `${item.name} ${item.qty}` : item.name, note: status.label, hot: ['past', 'soon'].includes(status.level) };
+    return { item, label: item.qty ? `${item.name} ${item.qty}` : item.name, note: status.label, level: status.level, group: FRIDGE_GROUPS[status.level] };
   }),
   memo: (items) => [...items]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((item) => ({ item, label: item.text, note: item.author })),
 };
 
-function itemRow(list, { item, label, note, hot }) {
+function itemRow(list, { item, label, note, level }) {
   return el('li', { class: item.done ? 'item done' : 'item' },
     list === 'shopping' ? el('input', {
       type: 'checkbox',
@@ -156,7 +163,7 @@ function itemRow(list, { item, label, note, hot }) {
     }) : null,
     el('button', { class: 'open', type: 'button', onclick: () => openEditor(list, item) },
       el('span', { class: 'label' }, label),
-      note ? el('span', { class: hot ? 'right hot' : 'right sub' }, note) : null));
+      note ? el('span', { class: { soon: 'right hot', past: 'right expired' }[level] ?? 'right sub' }, note) : null));
 }
 
 function renderEvents() {
@@ -178,8 +185,13 @@ function renderList() {
   if (!data) return;
   if (tab === 'events') { renderEvents(); return; }
   const list = tab;
-  const rows = ROWS[list](data.lists[list]).map((row) => itemRow(list, row));
-  $('list').replaceChildren(rows.length ? el('ul', {}, rows) : el('p', { class: 'sub' }, '아직 없습니다. 위에서 추가하세요.'));
+  const rows = ROWS[list](data.lists[list]);
+  const groups = [...new Set(rows.map((row) => row.group))];
+  $('list').replaceChildren(...groups.flatMap((group) => [
+    group ? el('h3', {}, group) : '',
+    el('ul', {}, rows.filter((row) => row.group === group).map((row) => itemRow(list, row))),
+  ]));
+  if (!rows.length) $('list').append(el('p', { class: 'sub' }, '아직 없습니다. 위에서 추가하세요.'));
   const trash = data.trash[list];
   $('trash').hidden = !trash.length;
   $('trash').querySelector('ul').replaceChildren(...trash.map((item) => el('li', { class: 'item' },

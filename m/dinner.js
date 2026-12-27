@@ -1,4 +1,4 @@
-import { chosenDinner, suggestDinners, toRow } from '../shared/dinner.js';
+import { chosenDinner, suggestDinners, toRow, urgentUses } from '../shared/dinner.js';
 import { el, newId } from '../shared/util.js';
 
 // 저녁 탭. 제미나이 추천은 오늘 다시 받을 때까지 이 화면에만 남는다.
@@ -38,8 +38,14 @@ export function renderDinner(host) {
     host.redraw();
   };
 
+  const urgentLine = (dinner) => {
+    const urgent = urgentUses(dinner, data?.lists.fridge ?? [], today);
+    return urgent.length ? el('p', { class: 'hot' }, `먼저 쓸 재료: ${urgent.map(({ name, label }) => `${name}(${label})`).join(', ')}`) : null;
+  };
+
   const card = (dinner) => el('li', { class: 'dinner' },
     el('strong', {}, dinner.title),
+    urgentLine(dinner),
     el('p', { class: 'sub' }, [dinner.uses.length ? `있는 재료: ${dinner.uses.join(', ')}` : '', dinner.missing.length ? `살 것: ${dinner.missing.join(', ')}` : ''].filter(Boolean).join(' / ')),
     dinner.how ? el('p', {}, dinner.how) : null,
     el('div', { class: 'buttons' }, el('button', { type: 'button', class: 'soft', onclick: () => choose(dinner) }, '오늘 저녁으로'), buyButton(dinner)));
@@ -50,7 +56,7 @@ export function renderDinner(host) {
       el('p', { class: 'sub' }, chosen ? '아이패드에 나오고 있습니다.' : '아래에서 고르면 아이패드에 나옵니다.'),
       chosen ? buyButton(chosen) : null),
     list: [
-      dinners.length ? el('ul', {}, dinners.map(card)) : el('p', { class: 'sub' }, '냉장고에 재료를 먼저 넣어 주세요.'),
+      dinners.length ? el('ul', {}, dinners.map(card)) : el('p', { class: 'sub' }, data?.lists.fridge.length ? '지금 재료에 맞는 기본 추천이 없습니다. 기한 지난 재료는 쓰지 않습니다.' : '냉장고에 재료를 먼저 넣어 주세요.'),
       data?.lists.fridge.length ? el('button', { type: 'button', class: 'wide', onclick: (event) => { const button = event.currentTarget; host.needKey(() => ask(button)); } }, '제미나이에게 추천받기') : '',
     ],
   };
