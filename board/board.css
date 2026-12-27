@@ -117,11 +117,13 @@ footer button::after { content: ""; position: absolute; inset: -10px -2px -8px; 
 .article { max-height: 86vh; overflow: auto; }
 .article h2 { font-size: 23px; line-height: 1.35; }
 .article .summary { font-size: 19px; line-height: 1.6; }
+.article .more-link { color: var(--accent); font-size: 16px; padding: 6px 0; }
 .article .primary { flex: 1; display: grid; place-items: center; min-height: 46px; border-radius: 999px; background: var(--accent); color: var(--card); font-weight: 700; text-decoration: none; }
 
 .piece { flex: 1; min-height: 0; display: flex; align-items: center; gap: 16px; }
-.piece > div { flex: 1; min-width: 0; }
-.piece .dish { display: block; }
+.piece .about { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; text-align: left; }
+.about span { display: block; }
+.about .long { font-size: 17px; line-height: 1.75; } /* 긴 곡 이름도 말줄임 없이 한 줄에 */
 
 .next { position: absolute; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--accent); font-size: 16px; font-weight: 600; }
 .widget:is(.art, .music, .shopping) { position: relative; }
@@ -197,6 +199,9 @@ body[data-border=wood] .picture img { border-radius: 0; box-shadow: none; }
   .widget.news .body { flex-direction: column; align-items: stretch; gap: 8px; }
   .widget.news ul { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .widget.news .oneline { white-space: normal; }
+  .widget.music .piece { margin-top: 8px; }
+  .about .oneline { white-space: normal; }
+  .about .long { line-height: 1.35; }
   .widget.music .credit { margin-top: 16px; } /* '스포티파이'가 '듣기'와 겹치지 않게 */
   .picture { flex: none; height: min(76vw, 60vh); } /* 그림을 받는 동안에도 '다음 그림' 버튼이 움직이지 않게 */
   .widget.photo img { height: auto; max-height: 70vh; }
