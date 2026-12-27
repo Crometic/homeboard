@@ -12,6 +12,8 @@ export function createApi(adapter) {
     remove: (list, id) => adapter.call('items.remove', { list, id }),
     restore: (list, id) => adapter.call('items.restore', { list, id }),
     addEvent: (event) => adapter.call('events.add', { event }),
+    // 반복 일정은 번호가 모두 같아서, 원래 시작 시각으로 그 날짜 것을 찾는다.
+    updateEvent: ({ id, start }, event) => adapter.call('events.update', { id, start, event }),
   };
 }
 

@@ -1,5 +1,5 @@
-import { CATEGORIES, STORAGES, categoryById, guessCategory, suggestExpiry } from '../shared/shelf-life.js';
-import { addDays, el, dateLabel } from '../shared/util.js';
+import { CATEGORIES, STORAGES, categoryById, guessCategory, suggestExpiry } from './shelf-life.js';
+import { addDays, dateLabel, diffDays, el } from './util.js';
 
 // 각 폼은 { nodes, read() }를 돌려준다. 추가(item 없음)와 수정이 같은 폼을 쓴다.
 const field = (label, input) => el('label', {}, label, input);
@@ -77,31 +77,50 @@ function fridgeForm(item, today) {
   };
 }
 
-export function eventForm(today) {
-  const title = text('', { required: true });
-  const date = el('input', { type: 'date', value: today, min: today, required: true });
-  const allDay = el('input', { type: 'checkbox' });
-  const from = el('input', { type: 'time', value: '18:00', required: true });
-  const to = el('input', { type: 'time', value: '19:00', required: true });
+// 끝나는 날은 고칠 때만 보인다. 여러 날에 걸친 일정을 고쳐도 길이가 줄지 않게 하기 위해서다.
+function eventForm(item, today) {
+  const day = item ? item.start.slice(0, 10) : today;
+  const timed = item && !item.allDay;
+  const title = text(item?.title, { required: true, maxLength: Math.max(40, item?.title.length ?? 0) });
+  const date = el('input', { type: 'date', value: day, min: item ? undefined : today, required: true });
+  const lastDay = el('input', { type: 'date', value: !item ? day : timed ? item.end.slice(0, 10) : addDays(item.end, -1), min: day, required: true });
+  const allDay = el('input', { type: 'checkbox', checked: Boolean(item?.allDay) });
+  const from = el('input', { type: 'time', value: timed ? item.start.slice(11) : '18:00', required: true });
+  const to = el('input', { type: 'time', value: timed ? item.end.slice(11) : '19:00', required: true });
   const times = el('div', { class: 'pair even' }, field('시작', from), field('끝', to));
-  allDay.addEventListener('change', () => {
+  const showTimes = () => {
     times.hidden = allDay.checked;
     from.disabled = to.disabled = allDay.checked;
+  };
+  allDay.addEventListener('change', showTimes);
+  showTimes();
+  let shown = day;
+  date.addEventListener('change', () => {
+    if (!date.value) return;
+    lastDay.min = date.value;
+    lastDay.value = addDays(lastDay.value || shown, diffDays(shown, date.value));
+    shown = date.value;
   });
   from.addEventListener('change', () => {
-    if (!from.value || to.value > from.value) return;
+    if (!from.value || lastDay.value > date.value || to.value > from.value) return;
     const [h, m] = from.value.split(':');
     to.value = h === '23' ? '23:59' : `${String(Number(h) + 1).padStart(2, '0')}:${m}`;
   });
   return {
-    nodes: [field('일정', title), field('날짜', date), el('label', { class: 'inline' }, allDay, '종일'), times],
+    nodes: [
+      field('일정', title),
+      item ? el('div', { class: 'pair even' }, field('날짜', date), field('끝나는 날', lastDay)) : field('날짜', date),
+      el('label', { class: 'inline' }, allDay, '종일'),
+      times,
+      item?.repeats ? el('p', { class: 'sub' }, '반복 일정입니다. 이 날짜 것만 바뀝니다. 전체를 바꾸려면 구글 캘린더에서 고쳐 주세요.') : null,
+    ],
     read: () => ({
       title: title.value.trim(),
       allDay: allDay.checked,
       start: allDay.checked ? date.value : `${date.value}T${from.value}`,
-      end: allDay.checked ? addDays(date.value, 1) : `${date.value}T${to.value}`,
+      end: allDay.checked ? addDays(lastDay.value, 1) : `${lastDay.value}T${to.value}`,
     }),
   };
 }
 
-export const ITEM_FORMS = { shopping: shoppingForm, fridge: fridgeForm, memo: memoForm };
+export const FORMS = { shopping: shoppingForm, fridge: fridgeForm, memo: memoForm, events: eventForm };

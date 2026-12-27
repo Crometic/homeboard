@@ -10,6 +10,7 @@ let piece = null;
 let failed = false;
 let button = null;
 let message = null;
+let screen = null; // 마지막으로 그린 때의 { today, redraw }
 
 function show() {
   if (!button || !piece.audio) return; // 스포티파이로만 듣는 곡에는 재생 단추가 없다.
@@ -21,6 +22,15 @@ function show() {
 
 for (const type of ['play', 'pause', 'ended']) audio.addEventListener(type, show);
 audio.addEventListener('error', () => { failed = true; show(); });
+
+// 곡이 끝까지 나오면 보드에서 들을 수 있는 다음 곡을 잇는다. 스포티파이로만 듣는 곡은 건너뛴다.
+// 손으로 멈추면 'ended'가 생기지 않으므로 저절로 다시 나오지 않는다.
+audio.addEventListener('ended', () => {
+  do piece = nextDaily('music', MUSIC, screen.today, piece); while (!piece.audio);
+  failed = false;
+  play();
+  screen.redraw();
+});
 
 export const isPlaying = () => !audio.paused;
 
@@ -72,6 +82,7 @@ export default {
   min: { w: 7, h: 4 },
   render(body, { today, redraw }) {
     if (audio.paused) piece = pickDaily('music', MUSIC, today); // 듣는 중에는 자정이 지나도 곡을 바꾸지 않는다.
+    screen = { today, redraw };
     const work = piece;
     button = work.audio ? el('button', { type: 'button', class: 'soft', onclick: toggle }) : null;
     message = el('p', { class: 'credit sub oneline' }, `스포티파이로 듣는 곡, ${work.kind}`);

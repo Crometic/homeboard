@@ -5,6 +5,7 @@ import { fitRows } from '../fit.js';
 export default {
   id: 'fridge',
   title: '냉장고',
+  list: 'fridge',
   min: { w: 6, h: 4 },
   render(body, { data, today }) {
     const items = sortByExpiry(data?.lists.fridge ?? [], today);

@@ -5,6 +5,7 @@ import { enableOffline } from '../shared/offline.js';
 import { startPolling } from '../shared/sync.js';
 import { createClock, el, toHm, toYmd } from '../shared/util.js';
 import { fetchWeather } from '../shared/weather.js';
+import { editItem, openList } from './contents.js';
 import { createEditor, minOf } from './edit.js';
 import { FRAMES } from './layout.js';
 import { addPhotos, photoKeys, photoUrl, removePhoto } from './photos.js';
@@ -35,6 +36,7 @@ let photo = { node: null, key: null, count: 0 };
 let heldUntil = 0; // 손으로 틀을 고르면 잠시 자동 전환을 쉰다.
 let editing = false;
 let notice = '';
+let listing = null; // 열려 있는 전체 목록 창
 
 function readCache() {
   try {
@@ -79,7 +81,12 @@ function renderWidget(item, ctx) {
   const { id, x, y, w, h } = item;
   const widget = WIDGETS.find((item) => item.id === id);
   const body = el('div', { class: 'body' });
-  const section = el('section', { class: `widget ${id}` }, widget?.title ? el('h2', {}, widget.title) : null, body);
+  const section = el('section', { class: `widget ${id}` }, widget?.title ? el('h2', {}, widget.list ? el('button', { type: 'button', 'aria-haspopup': 'dialog' }, widget.title) : widget.title) : null, body);
+  if (widget?.list) {
+    section.classList.add('opens');
+    // 위젯 안의 다른 단추와 줄은 저마다 할 일이 있다. 나머지 어디를 눌러도 전체 목록이 열린다.
+    section.onclick = ({ target }) => { if (!target.closest('.body button, .body a')) showList(widget.list); };
+  }
   if (NARROW.matches) dressSection(section, item);
   else section.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
   grid.append(section); // 넘침 계산을 위해 먼저 화면에 붙인다.
@@ -99,7 +106,7 @@ function draw() {
   document.body.dataset.border = settings.border;
   const scrolled = window.scrollY;
   grid.replaceChildren();
-  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, moveShopping, addPhotos: pickPhotos, redraw: render };
+  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, moveShopping, editItem: edit, addPhotos: pickPhotos, redraw: render };
   for (const item of currentLayout()) renderWidget(item, ctx);
   $('frames').replaceChildren(...FRAMES.map((frame) => el('button', {
     type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); if (editing) editor.decorate(); },
@@ -131,6 +138,7 @@ async function loadData() {
   }
   notice = '';
   store({ data, dataAt: clock().getTime() });
+  listing?.draw();
 }
 
 async function loadWeather() {
@@ -147,9 +155,21 @@ async function toggleShopping(item) {
   }
 }
 
+const today = () => toYmd(clock());
+const reload = () => loadData().catch((error) => { notice = `저장했지만 새 내용을 불러오지 못했습니다. ${error.message}`; render(); });
+
 function moveShopping(items) {
-  const reload = () => loadData().catch((error) => { notice = `옮겼지만 새 내용을 불러오지 못했습니다. ${error.message}`; render(); });
-  openMove({ items, today: toYmd(clock()), api, onSaved: reload });
+  openMove({ items, today: today(), api, onSaved: reload });
+}
+
+// 화면 편집 중에는 끌기만 받고 내용 창은 열지 않는다.
+function showList(list) {
+  if (editing || listing) return;
+  listing = openList(list, { getData: () => state.data, today, api, reload, onClose: () => { listing = null; } });
+}
+
+function edit(list, item) {
+  if (!editing) editItem({ list, item, today: today(), api, onSaved: reload });
 }
 
 // 지금 보여 줄 사진을 고르고, 바뀌었을 때만 읽는다.
@@ -219,7 +239,7 @@ function turnFrame(now) {
 
 function tick() {
   const now = clock();
-  if (now.getHours() === RELOAD_HOUR && performance.now() > 2 * HOUR_MS && navigator.onLine && !editing && !isPlaying()) {
+  if (now.getHours() === RELOAD_HOUR && performance.now() > 2 * HOUR_MS && navigator.onLine && !editing && !isPlaying() && !document.querySelector('dialog')) {
     location.reload();
     return;
   }

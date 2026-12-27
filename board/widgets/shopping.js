@@ -4,6 +4,7 @@ import { fitRows } from '../fit.js';
 export default {
   id: 'shopping',
   title: '장보기',
+  list: 'shopping',
   min: { w: 6, h: 4 },
   render(body, { data, toggleShopping, moveShopping }) {
     const items = [...(data?.lists.shopping ?? [])].sort((a, b) => Number(a.done) - Number(b.done) || a.createdAt.localeCompare(b.createdAt));

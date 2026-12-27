@@ -75,6 +75,10 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
     return Object.assign(row, fields, { updatedAt: now().toISOString() });
   };
 
+  const checkEvent = ({ title, start, end }) => {
+    if (!title?.trim() || !start || !(end > start)) throw new ApiError('INVALID', '제목과 시간을 확인해 주세요.');
+  };
+
   const ACTIONS = {
     'snapshot.get'(data, { trash = false }) {
       const cutoff = now().getTime() - TRASH_DAYS * 86400000;
@@ -89,6 +93,7 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
       const until = addDays(today, EVENT_DAYS + 1);
       const events = data.events
         .filter((e) => e.start < until && e.end > today)
+        .map((e) => ({ repeats: false, ...e }))
         .sort((a, b) => a.start.localeCompare(b.start));
       return { lists, events, news: data.news, ...(trash && { trash: deleted }) };
     },
@@ -107,11 +112,19 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
     'items.remove': (data, payload) => Object.assign(patchRow(data, payload, {}), { deletedAt: now().toISOString() }),
     'items.restore': (data, payload) => Object.assign(patchRow(data, payload, {}), { deletedAt: '' }),
     'events.add'(data, { event }) {
-      if (!event.title?.trim() || !event.start || !(event.end > event.start)) throw new ApiError('INVALID', '제목과 시간을 확인해 주세요.');
+      checkEvent(event);
       const existing = data.events.find((e) => e.id === event.id);
       if (existing) return existing;
       data.events.push(event);
       return event;
+    },
+    'events.update'(data, { id, start, event }) {
+      checkEvent(event);
+      const at = (time) => data.events.find((e) => e.id === id && e.start === time);
+      const found = at(start) ?? at(event.start);
+      if (!found) throw new ApiError('INVALID', '그 사이 일정이 바뀌었거나 없어졌습니다. 닫고 다시 열어 주세요.');
+      const { title, allDay, end } = event;
+      return Object.assign(found, { title: title.trim(), allDay, start: event.start, end });
     },
   };
 
