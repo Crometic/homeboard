@@ -30,10 +30,11 @@ const matches = (name, words) => name.split(/[\s,()]+/).some((token) => words.so
 // 기한이 지난 것은 추천 재료로 쓰지 않는다. 급한 것부터 돌려준다.
 export const usableItems = (fridge, today) => sortByExpiry(fridge.filter((item) => expiryStatus(item, today).level !== 'past'), today);
 
-// 3일 안에 먹어야 하면 급할수록 큰 값(오늘 8, 3일 뒤 2), 아니면 0
+// 3일 안에 먹어야 하면 급할수록 큰 값(오늘 40, 3일 뒤 10), 아니면 0.
+// 하루 차이(10)가 재료를 다 갖춘 정도의 차이(최대 9쯤)보다 커서, 하루라도 더 급한 재료가 앞선다.
 const urgency = (item, today) => {
   const { level, days } = expiryStatus(item, today);
-  return level === 'soon' ? (SOON_DAYS + 1 - days) * 2 : 0;
+  return level === 'soon' ? (SOON_DAYS + 1 - days) * 10 : 0;
 };
 
 // 급한 재료를 쓰는 메뉴가 언제나 먼저다. 하나를 고르면 다음에는 아직 안 쓴 급한 재료를 먼저 본다.
@@ -54,10 +55,7 @@ export function suggestDinners(fridge, today, limit = 3) {
   }).filter((dinner) => dinner.uses.length);
 
   const covered = new Set();
-  const score = ({ uses, base }) => {
-    const urgent = uses.filter((item) => !covered.has(item)).reduce((sum, item) => sum + urgency(item, today), 0);
-    return (urgent ? 100 : 0) + urgent + base;
-  };
+  const score = ({ uses, base }) => uses.filter((item) => !covered.has(item)).reduce((sum, item) => sum + urgency(item, today), base);
   const picked = [];
   while (picked.length < limit && waiting.length) {
     const best = waiting.reduce((a, b) => (score(b) > score(a) ? b : a));
