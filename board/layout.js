@@ -39,6 +39,20 @@ export const FRAMES = [
       { id: 'weather', x: 16, y: 11, w: 8, h: 7 },
     ],
   },
+  {
+    id: 'kids',
+    title: '아이들',
+    layout: [
+      { id: 'clock', x: 0, y: 0, w: 7, h: 5 },
+      { id: 'kid-events', x: 0, y: 5, w: 7, h: 6 },
+      { id: 'supplies', x: 0, y: 11, w: 7, h: 7 },
+      { id: 'steps', x: 7, y: 0, w: 9, h: 9 },
+      { id: 'timer', x: 7, y: 9, w: 9, h: 6 },
+      { id: 'photo', x: 16, y: 0, w: 8, h: 7 },
+      { id: 'dino', x: 16, y: 7, w: 8, h: 8 },
+      { id: 'trip', x: 7, y: 15, w: 17, h: 3 },
+    ],
+  },
 ];
 
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

@@ -1,5 +1,7 @@
+import { STEP_ICONS } from './icons.js';
+import { EVERY_DAY, SLOTS } from './kids.js';
 import { CATEGORIES, STORAGES, categoryById, guessCategory, suggestExpiry } from './shelf-life.js';
-import { addDays, dateLabel, diffDays, el } from './util.js';
+import { WEEKDAYS, addDays, dateLabel, diffDays, el } from './util.js';
 
 // 각 폼은 { nodes, read() }를 돌려준다. 추가(item 없음)와 수정이 같은 폼을 쓴다.
 const field = (label, input) => el('label', {}, label, input);
@@ -123,4 +125,48 @@ function eventForm(item, today) {
   };
 }
 
-export const FORMS = { shopping: shoppingForm, fridge: fridgeForm, memo: memoForm, events: eventForm };
+function select(value, options) {
+  const node = el('select', {}, options.map(([id, label]) => el('option', { value: id }, label)));
+  node.value = value;
+  return node;
+}
+
+function supplyForm(item) {
+  const title = text(item?.title, { required: true });
+  const picked = item?.when.split(',') ?? [];
+  const days = WEEKDAYS.map((day) => el('input', { type: 'checkbox', value: day, checked: picked.includes(day) }));
+  return {
+    nodes: [
+      field('챙길 것', title),
+      el('fieldset', { class: 'days' }, el('legend', {}, '요일 (고르지 않으면 매일)'), days.map((day) => el('label', {}, day, el('span', {}, day.value)))),
+    ],
+    read: () => ({ kind: 'supply', title: title.value.trim(), when: days.filter((day) => day.checked).map((day) => day.value).join(',') || EVERY_DAY }),
+  };
+}
+
+function stepForm(item) {
+  const title = text(item?.title, { required: true, maxLength: 8 });
+  const when = select(item?.when ?? SLOTS[0], SLOTS.map((slot) => [slot, slot]));
+  const picture = select(item?.icon ?? STEP_ICONS[0][0], STEP_ICONS);
+  const minutes = select(item?.minutes ?? '', [['', '없음'], ['2', '2분'], ['5', '5분'], ['10', '10분']]);
+  return {
+    nodes: [
+      field('할 일 (8자까지)', title),
+      el('div', { class: 'pair even' }, field('묶음', when), field('그림', picture)),
+      field('시간 재기', minutes),
+    ],
+    // 새로 넣거나 묶음을 옮기면 맨 뒤로 간다.
+    read: () => ({ kind: 'step', title: title.value.trim(), when: when.value, icon: picture.value, minutes: minutes.value, ...(item?.when !== when.value && { sort: '99' }) }),
+  };
+}
+
+function wordForm(item) {
+  const title = text(item?.title, { required: true, maxLength: 20 });
+  const when = select(item?.when ?? '일정', [['일정', '아이들 일정에만'], ['나들이', '나들이 스티커에도']]);
+  return {
+    nodes: [field('일정 제목에 들어가는 말', title), field('보일 곳', when)],
+    read: () => ({ kind: 'word', title: title.value.trim(), when: when.value }),
+  };
+}
+
+export const FORMS = { shopping: shoppingForm, fridge: fridgeForm, memo: memoForm, events: eventForm, supply: supplyForm, step: stepForm, word: wordForm };

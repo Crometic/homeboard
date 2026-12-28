@@ -19,6 +19,8 @@ function request(run) {
   });
 }
 
+// 공간이 모자랄 때 사진이 지워지지 않도록 부탁한다. 들어줄지는 브라우저가 정한다.
+export const keepPhotos = () => navigator.storage?.persist?.().catch(() => {});
 export const photoKeys = () => request((store) => store.getAllKeys());
 export const removePhoto = (key) => request((store) => store.delete(key));
 
@@ -29,7 +31,7 @@ export async function photoUrl(key) {
 
 // 읽지 못한 파일은 건너뛰고 실패 개수를 알려 준다.
 export async function addPhotos(files) {
-  navigator.storage?.persist?.();
+  keepPhotos();
   let failed = 0;
   for (const file of files) {
     try {

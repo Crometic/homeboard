@@ -5,14 +5,19 @@ import { enableOffline } from '../shared/offline.js';
 import { startPolling } from '../shared/sync.js';
 import { createClock, el, toHm, toYmd } from '../shared/util.js';
 import { fetchWeather } from '../shared/weather.js';
+import { isPacked, packPatch, timerAt } from '../shared/kids.js';
 import { editItem, openDinner, openList } from './contents.js';
 import { createEditor, minOf } from './edit.js';
+import { hold } from './hold.js';
 import { FRAMES } from './layout.js';
-import { addPhotos, photoKeys, photoUrl, removePhoto } from './photos.js';
+import { addPhotos, keepPhotos, photoKeys, photoUrl, removePhoto } from './photos.js';
+import { createPlay } from './play.js';
 import { layoutOf, readSettings, saveSettings } from './settings.js';
+import { chime, readySound } from './sound.js';
 import { dressSection, growToFit, readStack } from './stack.js';
 import { WIDGETS } from './widgets/index.js';
 import { isPlaying } from './widgets/music.js';
+import { paintTimer } from './widgets/timer.js';
 
 const NIGHT = { from: 23, to: 6 };
 const STALE_MS = 3 * 60_000;
@@ -31,6 +36,7 @@ const $ = (id) => document.getElementById(id);
 const grid = $('grid');
 const statusText = $('status');
 const state = { data: null, dataAt: 0, weather: null, ...readCache() };
+const play = createPlay(api.mode);
 let settings = readSettings();
 let photo = { node: null, key: null, count: 0 };
 let heldUntil = 0; // 손으로 틀을 고르면 잠시 자동 전환을 쉰다.
@@ -81,8 +87,10 @@ function renderWidget(item, ctx) {
   const { id, x, y, w, h } = item;
   const widget = WIDGETS.find((item) => item.id === id);
   const body = el('div', { class: 'body' });
-  const section = el('section', { class: `widget ${id}` }, widget?.title ? el('h2', {}, widget.list ? el('button', { type: 'button', 'aria-haspopup': 'dialog' }, widget.title) : widget.title) : null, body);
-  if (widget?.list) {
+  const section = el('section', { class: `widget ${id}` }, widget?.title ? el('h2', {}, widget.list ? el('button', { type: 'button', 'aria-haspopup': 'dialog' }, widget.title) : widget.title, widget.hold ? el('span', { class: 'sub' }, '길게 누르기') : null) : null, body);
+  if (widget?.list && widget.hold) {
+    hold(section, () => showList(widget.list));
+  } else if (widget?.list) {
     section.classList.add('opens');
     // 위젯 안의 다른 단추와 줄은 저마다 할 일이 있다. 나머지 어디를 눌러도 전체 목록이 열린다.
     section.onclick = ({ target }) => { if (!target.closest('.body button, .body a')) showList(widget.list); };
@@ -106,7 +114,7 @@ function draw() {
   document.body.dataset.border = settings.border;
   const scrolled = window.scrollY;
   grid.replaceChildren();
-  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, moveShopping, editItem: edit, addPhotos: pickPhotos, redraw: render };
+  const ctx = { data: state.data, weather: state.weather, photo, now, today: toYmd(now), toggleShopping, moveShopping, editItem: edit, addPhotos: pickPhotos, redraw: render, clock, play, togglePacked, startTimer, stopTimer };
   for (const item of currentLayout()) renderWidget(item, ctx);
   $('frames').replaceChildren(...FRAMES.map((frame) => el('button', {
     type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { heldUntil = clock().getTime() + TURN_MS; changeSettings({ frame: frame.id }); if (editing) editor.decorate(); },
@@ -145,9 +153,9 @@ async function loadWeather() {
   store({ weather: await fetchWeather({ demo: api.mode === 'demo', now: clock() }) });
 }
 
-async function toggleShopping(item) {
+async function check(list, item, patch) {
   try {
-    await api.update('shopping', item.id, { done: !item.done });
+    await api.update(list, item.id, patch);
     await loadData();
   } catch (error) {
     notice = `저장하지 못했습니다. ${error.message}`;
@@ -156,6 +164,40 @@ async function toggleShopping(item) {
 }
 
 const today = () => toYmd(clock());
+const toggleShopping = (item) => check('shopping', item, { done: !item.done });
+const togglePacked = (item) => check('kids', item, packPatch(!isPacked(item, today()), today()));
+
+const timerNow = () => timerAt(play.timer, clock().getTime());
+const timerRuns = () => timerNow()?.done === false;
+
+let ticking;
+function runTimer() {
+  clearInterval(ticking);
+  if (!timerRuns()) return;
+  ticking = setInterval(() => {
+    const state = timerNow();
+    if (state && !state.done) { paintTimer(state); return; }
+    clearInterval(ticking);
+    if (state && settings.sound && !document.body.classList.contains('night')) chime();
+    render();
+  }, 1000);
+}
+
+// 가는 중에 다른 단추를 눌러도 처음 것이 그대로 간다.
+function startTimer(minutes) {
+  if (timerRuns()) return;
+  readySound();
+  play.timer = { start: clock().getTime(), minutes };
+  runTimer();
+  render();
+}
+
+function stopTimer() {
+  play.timer = null;
+  runTimer();
+  render();
+}
+
 const reload = () => loadData().catch((error) => { notice = `저장했지만 새 내용을 불러오지 못했습니다. ${error.message}`; render(); });
 
 function moveShopping(items) {
@@ -231,7 +273,7 @@ function setEditing(on) {
 }
 
 function turnFrame(now) {
-  if (!settings.auto || editing || now.getTime() < heldUntil) return;
+  if (!settings.auto || editing || timerRuns() || now.getTime() < heldUntil) return;
   const frames = FRAMES.filter((frame) => frame.id !== 'photo' || photo.count);
   const next = frames[Math.floor(now.getTime() / TURN_MS) % frames.length].id;
   if (next !== settings.frame) changeSettings({ frame: next });
@@ -261,6 +303,8 @@ window.addEventListener('resize', () => {
 $('edit').onclick = () => setEditing(!editing);
 $('edit-top').onclick = () => setEditing(true);
 tick();
+runTimer();
+keepPhotos();
 // 폰 편집 앱의 '보드 화면 편집'에서 오면 바로 편집을 연다.
 const params = new URLSearchParams(location.search);
 const wantsEdit = params.has('edit');

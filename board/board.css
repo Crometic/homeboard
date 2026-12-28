@@ -149,6 +149,64 @@ footer button::after { content: ""; position: absolute; inset: -10px -2px -8px; 
 .empty .sub { font-size: 16px; }
 body.night .picture img, body.night .widget.photo img { filter: brightness(.6); }
 
+/* 아이들: 아이가 누르는 단추는 한 변 88px 이상, 부모용은 1초 길게 누른다. */
+.widget h2 .sub { margin-left: 10px; font-size: 13px; font-weight: 400; }
+.holdable { touch-action: pan-y; -webkit-touch-callout: none; transition: opacity .2s; }
+.holdable.holding { opacity: .6; transition: opacity 1s; }
+.cards { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.step { position: relative; min-width: 0; min-height: 88px; }
+.step .big { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; width: 100%; height: 100%; padding: 8px; border: 0; border-radius: 24px; background: var(--inset); box-shadow: inset 0 1px 1px var(--rim); color: var(--ink); font-size: 20px; font-weight: 600; }
+.step .big > .icon { flex: 0 1 72px; min-height: 36px; width: 72px; }
+.step.now .big { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent); color: var(--accent); }
+.step.done .big { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub); font-weight: 400; }
+.cards.later .big { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub); }
+.cards.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.many .big { font-size: 17px; line-height: 1.25; }
+.many .big > .icon { flex-basis: 48px; width: 48px; }
+.many .step:has(.start) .big { padding-top: 46px; }
+.wear { position: absolute; top: 10px; left: 10px; display: grid; gap: 4px; }
+.wear .icon { width: 32px; height: 32px; }
+.many .wear { top: 8px; left: 6px; }
+.many .wear .icon { width: 24px; height: 24px; }
+.many .start { padding: 0 11px; }
+.step:has(.start) .big { padding-top: 36px; } /* 단추가 그림을 가리지 않게 */
+.step .start { position: absolute; top: 6px; right: 6px; padding: 0 14px; background: var(--card); }
+.choices { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.choices .soft { display: grid; place-content: center; gap: 4px; min-height: 88px; padding: 0; border-radius: 24px; font-size: 18px; }
+.choices strong { font-size: 28px; }
+.dial { flex: 1; min-height: 88px; display: flex; justify-content: center; align-items: center; gap: 24px; padding: 0; border: 0; background: none; text-align: left; }
+.dial svg { flex: none; height: 100%; max-height: 180px; aspect-ratio: 1; }
+.dial circle { fill: none; stroke-width: 14; }
+.dial .track { stroke: var(--inset); }
+.dial .left { stroke: var(--accent); }
+.dial .icon { max-height: 110px; color: var(--accent); }
+.dial .text { display: grid; gap: 4px; }
+.dial strong { font-size: 30px; }
+.widget.trip { padding: 8px 24px; }
+.widget.trip .body { flex-direction: row; align-items: center; gap: 18px; }
+.widget.trip .body > .sub { margin: auto; }
+.nights { flex: none; font-size: 24px; white-space: nowrap; }
+.spots { flex: 1; min-width: 0; padding: 0; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.spots li { display: block; }
+.spots .spot { display: grid; place-items: center; }
+.spot { width: 46px; height: 46px; padding: 0; border: 2px dashed var(--sub); border-radius: 50%; background: none; color: var(--accent); }
+.spot.full { border: 0; background: var(--accent-soft); }
+.spot .icon { width: 62%; height: 62%; fill: currentColor; }
+.spot.today { width: 88px; height: 88px; border: 3px solid var(--accent); font-size: 20px; font-weight: 700; }
+.goal { flex: none; color: var(--sub); }
+.goal .icon { display: block; width: 60px; height: 60px; }
+.goal.now { color: var(--accent); }
+.widget.dino { padding: 0; }
+.dino-card { position: relative; flex: 1; min-height: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: var(--inset); overflow: hidden; }
+.dino-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.who { position: absolute; inset: auto 12px 14px; width: fit-content; min-width: 60%; margin: 0 auto; padding: 10px 20px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 22px; font-weight: 700; }
+.who.named { color: var(--accent); }
+body.night :is(.dino-card, .dinos) img { filter: brightness(.6); }
+.dinos.connection { width: min(92vw, 860px); }
+.dinos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; padding: 4px; }
+.dinos li button { display: grid; gap: 6px; width: 100%; height: 100%; padding: 6px 6px 10px; border-radius: 18px; font-size: 15px; line-height: 1.25; }
+.dinos img { width: 100%; aspect-ratio: 1; border-radius: 13px; object-fit: cover; }
+
 /* 테두리 */
 body[data-border=thin] .widget { border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
 body[data-border=wood] .widget { border-radius: 16px; }
@@ -227,6 +285,22 @@ body[data-border=wood] .picture img { border-radius: 0; box-shadow: none; }
   #panel button { min-height: 44px; }
   #panel .group.end { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--card); box-shadow: 0 -4px 16px var(--lift); }
   #panel .group.end button { flex: 1; min-height: 48px; }
+  .cards.many { grid-template-columns: 1fr 1fr; }
+  .step { min-height: 132px; }
+  .step .big > .icon { flex-basis: 52px; width: 52px; }
+  .step:has(.start) .big { padding-top: 46px; }
+  .wear { top: 8px; left: 6px; }
+  .wear .icon { width: 26px; height: 26px; }
+  .widget.trip { padding: 18px 20px; }
+  .widget.trip .body { flex-wrap: wrap; gap: 12px 16px; }
+  .nights { flex: 1; min-width: 0; white-space: normal; }
+  .goal { order: 1; }
+  .spots { order: 2; flex: 1 0 100%; gap: 4px; }
+  .spot { width: 28px; height: 28px; }
+  .dino-card { flex: none; aspect-ratio: 1; max-height: 70vh; }
+  .sized .dino-card { flex: 1; aspect-ratio: auto; max-height: none; min-height: 120px; }
+  .dial { min-height: 150px; }
+  .dial svg { height: 140px; }
   /* 높이를 고친 위젯: 그 안에 들어가는 만큼 보여 준다. */
   .sized .rows, .sized .notes { flex: 1; max-height: none; }
   .sized .piece { flex: 1 0 auto; }

@@ -9,7 +9,7 @@ export class ApiError extends Error {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export const toYmd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const toHm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -24,6 +24,8 @@ export function addDays(ymd, n) {
   d.setDate(d.getDate() + n);
   return toYmd(d);
 }
+
+export const weekday = (ymd) => WEEKDAYS[parseYmd(ymd).getDay()];
 
 export const diffDays = (from, to) => Math.round((parseYmd(to) - parseYmd(from)) / 86400000);
 

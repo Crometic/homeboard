@@ -4,15 +4,17 @@ import { createAi } from '../shared/ai.js';
 import { readKey } from '../shared/gemini.js';
 import { openMove } from '../shared/move.js';
 import { enableOffline } from '../shared/offline.js';
-import { buildForm, listNodes, openEditor } from '../shared/editor.js';
+import { buildForm, listNodes, openEditor, tableOf } from '../shared/editor.js';
 import { FORMS } from '../shared/forms.js';
 import { createClock, el, newId, toYmd } from '../shared/util.js';
 import { renderDinner } from '../shared/dinner-view.js';
 import { openKeyDialog } from '../shared/key.js';
+import { kidRows } from '../shared/kids.js';
 import { openImport } from './import.js';
+import { kidsNodes } from './kids-tab.js';
 import { AMOUNT, STOCK, USED, openPhotoReview } from './photo.js';
 
-const TABS = [['shopping', '장보기'], ['fridge', '냉장고'], ['memo', '메모'], ['events', '일정'], ['dinner', '저녁']];
+const TABS = [['shopping', '장보기'], ['fridge', '냉장고'], ['memo', '메모'], ['events', '일정'], ['dinner', '저녁'], ['kids', '아이들']];
 
 const clock = createClock();
 const adapter = chooseAdapter(clock);
@@ -92,16 +94,19 @@ function renderDinnerTab() {
 function renderAddForm(focus = false) {
   if (tab === 'dinner') return; // 저녁 탭은 renderList에서 한꺼번에 그린다.
   const id = newId();
-  const list = tab;
+  // 아이들 탭에서 바로 넣는 것은 준비물이다. 표가 없는 예전 서버에서는 칸을 두지 않는다.
+  const list = tab === 'kids' ? 'supply' : tab;
+  if (tab === 'kids' && !(data && kidRows(data, 'supply'))) { $('form').replaceChildren(); return; }
+  const from = tab;
   const saved = async () => {
     // 저장하는 사이에 다른 탭으로 옮겼다면 그 탭의 입력을 건드리지 않는다.
-    if (tab === list) renderAddForm(true);
+    if (tab === from) renderAddForm(true);
     toast('저장했습니다.');
     await refresh();
   };
   const isEvent = list === 'events';
-  const node = buildForm(FORMS[list](null, today()), isEvent ? '일정 추가' : '추가', async (values) => {
-    await (isEvent ? api.addEvent({ id, ...values }) : api.add(list, { id, ...values }));
+  const node = buildForm(FORMS[list](null, today()), isEvent ? '일정 추가' : list === 'supply' ? '준비물 추가' : '추가', async (values) => {
+    await (isEvent ? api.addEvent({ id, ...values }) : api.add(tableOf(list), { id, ...values }));
     await saved();
   }, { onError: hideToast });
   $('form').replaceChildren(...(list === 'fridge' ? [fridgeTools()] : []), node);
@@ -111,7 +116,7 @@ function renderAddForm(focus = false) {
 const openItem = (list, item) => openEditor({
   list, item, today: today(), api,
   onSaved: (text) => { toast(text); refresh(); },
-  onRemove: () => remove(list, item.id),
+  onRemove: () => remove(tableOf(list), item.id),
   onError: hideToast,
 });
 
@@ -119,6 +124,12 @@ function renderList() {
   $('trash').hidden = true;
   if (tab === 'dinner') { renderDinnerTab(); return; }
   if (!data) return;
+  if (tab === 'kids') {
+    if (!$('form').firstChild) renderAddForm();
+    $('list').replaceChildren(...kidsNodes({ data, today: today(), api, act, open: openItem }));
+    renderTrash('kids');
+    return;
+  }
   const list = tab;
   const items = list === 'events' ? data.events : data.lists[list];
   if (!items) {
@@ -142,10 +153,14 @@ function renderList() {
     }, `체크한 ${done.length}개 이동`));
   }
   if (!items.length) $('list').append(el('p', { class: 'sub' }, '아직 없습니다. 위에서 추가하세요.'));
-  const trash = data.trash[list];
+  renderTrash(list);
+}
+
+function renderTrash(list) {
+  const trash = data.trash[list] ?? [];
   $('trash').hidden = !trash.length;
   $('trash').querySelector('ul').replaceChildren(...trash.map((item) => el('li', { class: 'item' },
-    el('span', { class: 'label' }, item.name ?? item.text),
+    el('span', { class: 'label' }, item.name ?? item.text ?? item.title),
     el('button', { type: 'button', onclick: () => restore(list, item.id) }, '되살리기'))));
 }
 

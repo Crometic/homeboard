@@ -1,4 +1,4 @@
-import { TITLES, listNodes, openEditor, showDialog } from '../shared/editor.js';
+import { TITLES, checkPatch, itemsOf, listNodes, openEditor, showDialog, tableOf } from '../shared/editor.js';
 import { createAi } from '../shared/ai.js';
 import { renderDinner } from '../shared/dinner-view.js';
 import { readKey } from '../shared/gemini.js';
@@ -18,7 +18,7 @@ export function openList(list, { getData, today, api, reload, onClose }) {
   const check = async (item, done) => {
     message.hidden = true;
     try {
-      await api.update(list, item.id, { done });
+      await api.update(tableOf(list), item.id, checkPatch(list, done, today()));
     } catch (error) {
       message.textContent = `저장하지 못했습니다. ${error.message}`;
       message.hidden = false;
@@ -30,7 +30,7 @@ export function openList(list, { getData, today, api, reload, onClose }) {
 
   function draw() {
     const data = getData();
-    const items = list === 'events' ? data?.events : data?.lists[list];
+    const items = itemsOf(data, list);
     const { scrollTop } = body;
     if (!items) body.replaceChildren(el('p', { class: 'sub' }, '내용을 불러오지 못했습니다.'));
     else if (!items.length) body.replaceChildren(el('p', { class: 'sub' }, list === 'events' ? '다가오는 7일 동안 일정이 없습니다.' : '아직 없습니다.'));

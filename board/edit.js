@@ -98,6 +98,7 @@ export function createEditor(host) {
       group('틀', FRAMES.map((frame) => choice(frame.title, frame.id === settings.frame, () => { message = ''; host.change({ frame: frame.id }); decorate(); }))),
       group('테두리', BORDERS.map(([id, label]) => choice(label, id === settings.border, () => { host.change({ border: id }); decorate(); }))),
       group('자동 전환', choice('10분마다', settings.auto, () => { host.change({ auto: !settings.auto }); decorate(); })),
+      group('타이머 소리', choice('켜기', settings.sound, () => { host.change({ sound: !settings.sound }); decorate(); })),
       group('가족 사진',
         el('button', { type: 'button', onclick: host.addPhotos }, '더하기'),
         host.photoCount() ? el('button', { type: 'button', onclick: host.removePhoto }, '지금 사진 지우기') : null,

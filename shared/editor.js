@@ -1,16 +1,27 @@
 import { FORMS } from './forms.js';
+import { isForDay, isPacked, kidRows, packPatch, sortSupplies } from './kids.js';
 import { expiryStatus, sortByExpiry } from './shelf-life.js';
 import { el, newId, shortDate } from './util.js';
 
 // 폰 편집 앱과 보드가 함께 쓰는 목록 모양과 고치기 창
-export const TITLES = { shopping: '장보기', fridge: '냉장고', memo: '메모', events: '일정' };
+export const TITLES = { shopping: '장보기', fridge: '냉장고', memo: '메모', events: '일정', supply: '준비물', step: '순서', word: '일정 고르는 말' };
+// 아이들 화면의 세 목록은 kids 탭 하나에 kind로 나뉘어 들어 있다.
+const KID_LISTS = ['supply', 'step', 'word'];
+export const tableOf = (list) => (KID_LISTS.includes(list) ? 'kids' : list);
+export const itemsOf = (data, list) => (KID_LISTS.includes(list) ? kidRows(data, list) : list === 'events' ? data?.events : data?.lists[list]);
+const CHECKED = { shopping: '샀음', supply: '챙김' };
+export const checkPatch = (list, done, today) => (list === 'supply' ? packPatch(done, today) : { done });
 const FRIDGE_GROUPS = { past: '기한 지남 (저녁 추천에 쓰지 않음)', soon: '먼저 쓸 것 (3일 안)', ok: '여유 있는 것', none: '날짜 없는 것' };
 const CALENDAR = 'https://calendar.google.com/';
 
 const ROWS = {
   shopping: (items) => [...items]
     .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt.localeCompare(a.createdAt))
-    .map((item) => ({ item, label: item.name, note: item.qty })),
+    .map((item) => ({ item, label: item.name, note: item.qty, done: item.done })),
+  supply: (items, today) => sortSupplies(items, today)
+    .map((item) => ({ item, label: item.title, note: item.when, done: isPacked(item, today), group: isForDay(item, today) ? '오늘' : '다른 요일' }))
+    .sort((a, b) => Number(a.group !== '오늘') - Number(b.group !== '오늘')),
+  word: (items) => items.map((item) => ({ item, label: item.title, note: item.when })),
   fridge: (items, today) => sortByExpiry(items, today).map((item) => {
     const status = expiryStatus(item, today);
     return { item, label: item.qty ? `${item.name} ${item.qty}` : item.name, note: status.label, level: status.level, group: FRIDGE_GROUPS[status.level] };
@@ -21,14 +32,14 @@ const ROWS = {
   events: (items) => items.map((item) => ({ item, label: item.title, note: `${shortDate(item.start)} ${item.allDay ? '종일' : item.start.slice(11)}` })),
 };
 
-// 목록 전체를 묶음 제목과 줄로 만든다. 줄을 누르면 onOpen, 장보기 네모를 누르면 onCheck.
+// 목록 전체를 묶음 제목과 줄로 만든다. 줄을 누르면 onOpen, 장보기와 준비물의 네모를 누르면 onCheck.
 export function listNodes(list, items, { today, onOpen, onCheck }) {
   const rows = ROWS[list](items, today);
-  const node = ({ item, label, note, level }) => el('li', { class: item.done ? 'item done' : 'item' },
-    list === 'shopping' ? el('input', {
+  const node = ({ item, label, note, level, done }) => el('li', { class: done ? 'item done' : 'item' },
+    CHECKED[list] ? el('input', {
       type: 'checkbox',
-      checked: Boolean(item.done),
-      'aria-label': `${label} 샀음`,
+      checked: Boolean(done),
+      'aria-label': `${label} ${CHECKED[list]}`,
       onchange: (event) => onCheck(item, event.target.checked),
     }) : null,
     el('button', { class: 'open', type: 'button', 'aria-haspopup': 'dialog', onclick: () => onOpen(item) },
@@ -86,13 +97,14 @@ export function openEditor({ list, item, today, api, idle, onSaved, onRemove, on
   const button = (label, onclick, name = '') => el('button', { type: 'button', class: name, onclick }, label);
   const heading = (text) => el('h2', {}, text);
   const id = item?.id ?? newId();
+  const table = tableOf(list);
 
   const removed = () => {
     const error = el('p', { class: 'error', role: 'alert' });
     const undo = button('되돌리기', async () => {
       undo.disabled = true;
       try {
-        await api.restore(list, id);
+        await api.restore(table, id);
         close();
         onSaved('되살렸습니다.');
       } catch (problem) {
@@ -109,7 +121,7 @@ export function openEditor({ list, item, today, api, idle, onSaved, onRemove, on
     const error = target.form.querySelector('.error');
     target.disabled = true;
     try {
-      await api.remove(list, id);
+      await api.remove(table, id);
       removed();
       onSaved('지웠습니다.');
     } catch (problem) {
@@ -121,7 +133,7 @@ export function openEditor({ list, item, today, api, idle, onSaved, onRemove, on
 
   const save = async (values) => {
     if (list === 'events') await (item ? api.updateEvent(item, values) : api.addEvent({ id, ...values }));
-    else await (item ? api.update(list, id, values) : api.add(list, { id, ...values }));
+    else await (item ? api.update(table, id, values) : api.add(table, { id, ...values }));
     close();
     onSaved('저장했습니다.');
   };

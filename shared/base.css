@@ -47,3 +47,5 @@ button { cursor: pointer; touch-action: manipulation; }
 .move button:disabled { opacity: .55; }
 .connection button.primary { flex: 1; background: var(--accent); color: var(--card); font-weight: 700; }
 .connection.move button.primary { padding: 0 8px; }
+/* 직접 그린 선 그림(icons.js) */
+.icon { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }

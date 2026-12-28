@@ -29,6 +29,9 @@
 :where(.fields) .dinner strong { font-size: 18px; }
 :where(.fields) .dinner .buttons { margin-top: 6px; }
 :where(.fields) .turn button { flex: 1; }
+:where(.fields) .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 0; margin: 0; padding: 0; border: 0; }
+:where(.fields) .days legend { grid-column: 1 / -1; padding: 0 0 6px; font-size: 14px; color: var(--sub); }
+.fields .days label { display: grid; justify-items: center; gap: 4px; padding: 6px 0; font-size: 16px; color: var(--ink); }
 
 /* 좁은 폰에서도 날짜와 시간이 잘리지 않게 한다. */
 .pair.even input:is([type=date], [type=time]) { padding-inline: 10px 6px; }
