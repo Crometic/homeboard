@@ -23,9 +23,13 @@ function sampleData(now) {
       { kind: 'supply', title: '낮잠 이불', when: '월', day: '' }, { kind: 'supply', title: '체육복', when: '수,금', day: '' },
       { kind: 'word', title: '할머니 댁', when: '나들이', day: '' },
     ]),
+    trends: ['예시 검색어', '주말 날씨', '겨울 축제', '떡국 끓이는 법'],
     news: [
       { title: '예시 뉴스 제목입니다. 눌러 보세요', summary: '제목을 누르면 이렇게 기사 요약이 열립니다. 실제 연결에서는 SBS 뉴스가 보내 주는 첫 문단이 나옵니다. 더 읽고 싶으면 원문 보기를 누르면 됩니다.', time: `${today}T07:30`, author: '예시', link: 'https://news.sbs.co.kr/news/newsMain.do' },
-      { title: '실제 연결에서는 SBS 뉴스 제목 두 개가 나옵니다', summary: '뉴스는 한 시간에 한 번 새로 받아 옵니다. 이 글은 연습용 예시입니다.', time: `${today}T07:00`, author: '', link: 'https://news.sbs.co.kr/news/newsMain.do' },
+      { title: '실제 연결에서는 여러 언론사 제목이 나옵니다', summary: '뉴스는 한 시간에 한 번 새로 받아 옵니다. 이 글은 연습용 예시입니다.', time: `${today}T07:00`, author: '', link: 'https://news.sbs.co.kr/news/newsMain.do' },
+      { source: '연합뉴스', title: '뉴스를 옆으로 밀면 다음 소식이 나옵니다', summary: '한 쪽에 같은 언론사 제목이 두 개씩 나옵니다. 이 글은 연습용 예시입니다.', time: `${today}T07:20`, author: '예시', link: 'https://www.yna.co.kr/' },
+      { source: '연합뉴스', title: '옆의 인기 검색어를 누르면 목록이 열립니다', summary: '인기 검색어는 구글 급상승 검색어입니다. 이 글은 연습용 예시입니다.', time: `${today}T07:10`, author: '', link: 'https://www.yna.co.kr/' },
+      { source: 'BBC 코리아', title: '세 번째 쪽에는 BBC 코리아 소식이 나옵니다', summary: '이 글은 연습용 예시입니다. 실제 연결에서는 기사 요약이 나옵니다.', time: `${today}T06:30`, author: '', link: 'https://www.bbc.com/korean' },
     ],
     shopping: items('s', [
       { name: '대파', qty: '1단', done: false }, { name: '양파', qty: '1망', done: false }, { name: '우유', qty: '1L', done: false },
@@ -54,7 +58,7 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
   const save = (data) => storage.setItem(DATA_KEY, JSON.stringify(data));
   const load = () => {
     const raw = storage.getItem(DATA_KEY);
-    if (raw) return { dinner: [], news: [], kids: [], ...JSON.parse(raw) }; // 예전 데모 데이터에는 없던 칸
+    if (raw) return { dinner: [], news: [], trends: [], kids: [], ...JSON.parse(raw) }; // 예전 데모 데이터에는 없던 칸
     const data = sampleData(now());
     save(data);
     return data;
@@ -100,7 +104,7 @@ export function createDemoAdapter({ storage = localStorage, now = () => new Date
         .filter((e) => e.start < until && e.end > today)
         .map((e) => ({ repeats: false, ...e }))
         .sort((a, b) => a.start.localeCompare(b.start));
-      return { lists, events, news: data.news, ...(trash && { trash: deleted }) };
+      return { lists, events, news: data.news, trends: data.trends, ...(trash && { trash: deleted }) };
     },
     'items.add'(data, { list, item }) {
       const rows = rowsOf(data, list);

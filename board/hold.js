@@ -3,7 +3,7 @@ const HOLD_MS = 1000;
 const SLIP = 12; // 이만큼 움직이면 누른 것으로 보지 않는다.
 
 // 창이 열린 뒤 손을 떼는 것이 새로 누른 것으로 이어지지 않게, 다음에 다시 누를 때까지의 클릭은 버린다.
-function dropClick() {
+export function dropClick() {
   const drop = (event) => { if (event.detail === 0) return; event.preventDefault(); event.stopPropagation(); };
   window.addEventListener('click', drop, true);
   window.addEventListener('pointerdown', () => window.removeEventListener('click', drop, true), { capture: true, once: true });
