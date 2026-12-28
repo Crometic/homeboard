@@ -128,13 +128,22 @@ footer button::after { content: ""; position: absolute; inset: -10px -2px -8px; 
 .about span { display: block; }
 .about .long { font-size: 17px; line-height: 1.75; } /* 긴 곡 이름도 말줄임 없이 한 줄에 */
 
-.next { position: absolute; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--accent); font-size: 16px; font-weight: 600; }
-.widget:is(.art, .music, .shopping) { position: relative; }
+:is(.next, .prev) { position: absolute; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--accent); font-size: 16px; font-weight: 600; }
+.widget:is(.art, .music, .shopping, .dino) { position: relative; }
 .widget:is(.music, .shopping) .next { top: 8px; right: 10px; }
+.widget.music :is(.next:not(.spotify), .prev) { top: 5px; padding-top: 6px; } /* 글자 자리는 그대로, 누르는 자리만 긴 곡 이름을 피해 위로 */
+.widget.music .prev { right: 92px; padding-inline: 8px; }
 .widget.music .spotify { top: auto; bottom: 3px; display: grid; place-items: center; text-decoration: none; }
 .widget.music .credit { margin-right: 100px; }
-.widget.art .next { right: 10px; bottom: 14px; }
-.widget.art :is(.caption, .original, .credit) { margin-right: 84px; }
+.widget.art .next { right: 10px; bottom: 7px; }
+.widget.art .prev { right: 108px; bottom: 7px; padding: 0 10px; }
+.widget.art :is(.original, .credit) { margin-right: 180px; }
+/* 좁은 명화 위젯: 글자 옆에 두 단추가 들어가지 않으므로 글자 아래에 둔다. */
+.widget.art { container: art / inline-size; }
+@container art (max-width: 520px) {
+  .widget.art :is(.original, .credit) { margin-right: 0; }
+  .widget.art .credit { padding-bottom: 40px; }
+}
 
 .widget.art { padding: 22px 24px 16px; }
 .picture { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
@@ -200,6 +209,7 @@ body.night .picture img, body.night .widget.photo img { filter: brightness(.6); 
 .dino-card { position: relative; flex: 1; min-height: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: var(--inset); overflow: hidden; }
 .dino-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .who { position: absolute; inset: auto 12px 14px; width: fit-content; min-width: 60%; margin: 0 auto; padding: 10px 20px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 22px; font-weight: 700; }
+.dino-next { position: absolute; top: 12px; right: 12px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--card); color: var(--accent); font-size: 16px; font-weight: 600; }
 .who.named { color: var(--accent); }
 body.night :is(.dino-card, .dinos) img { filter: brightness(.6); }
 .dinos.connection { width: min(92vw, 860px); }

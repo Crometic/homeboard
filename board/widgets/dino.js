@@ -50,6 +50,10 @@ export default {
     const card = el('button', { type: 'button', class: 'dino-card', 'aria-pressed': String(named), onclick: () => { play.toggleNamed(today); redraw(); } },
       el('span', { class: named ? 'who named' : 'who' }, named ? dino.name : '누구일까?'));
     card.prepend(picture(dino));
-    body.append(hold(card, () => openAll(({ id }) => { play.pickDino(id, today); redraw(); }), { keyboard: false }));
+    const choose = ({ id }) => { play.pickDino(id, today); redraw(); }; // 오늘만 바뀐다. 내일은 원래 차례의 공룡이 나온다.
+    body.append(
+      hold(card, () => openAll(choose), { keyboard: false }),
+      el('button', { type: 'button', class: 'dino-next', onclick: () => choose(DINOS[(DINOS.indexOf(dino) + 1) % DINOS.length]) }, '다음 공룡'),
+    );
   },
 };

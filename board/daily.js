@@ -19,9 +19,9 @@ const skipOf = (kind) => (Number.isInteger(skips[kind]) ? skips[kind] : 0);
 
 export const pickDaily = (kind, items, today) => items[wrap(dayNumber(today) + skipOf(kind), items.length)];
 
-// 지금 보이는 것(current)의 다음으로 넘기고 그것을 돌려준다.
-export function nextDaily(kind, items, today, current) {
-  const index = wrap(items.indexOf(current) + 1, items.length);
+// 지금 보이는 것(current)에서 step만큼 넘기고 그것을 돌려준다.
+function moveDaily(kind, items, today, current, step) {
+  const index = wrap(items.indexOf(current) + step, items.length);
   skips[kind] = wrap(index - dayNumber(today), items.length);
   try {
     localStorage.setItem(KEY, JSON.stringify(skips));
@@ -30,3 +30,6 @@ export function nextDaily(kind, items, today, current) {
   }
   return items[index];
 }
+
+export const nextDaily = (kind, items, today, current) => moveDaily(kind, items, today, current, 1);
+export const prevDaily = (kind, items, today, current) => moveDaily(kind, items, today, current, -1);

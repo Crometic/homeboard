@@ -1,6 +1,6 @@
 import { el } from '../../shared/util.js';
 import { MUSIC } from '../content/music.js';
-import { nextDaily, pickDaily } from '../daily.js';
+import { nextDaily, pickDaily, prevDaily } from '../daily.js';
 import { openStory } from '../dialog.js';
 
 // 화면을 새로 그려도 음악이 끊기지 않도록 재생기는 화면 밖에 하나만 둔다.
@@ -51,11 +51,11 @@ function play() {
   });
 }
 
-// 듣는 중이면 다음 곡을 이어서 튼다. 다음 곡이 스포티파이로만 듣는 곡이면 멈춘다.
-function skip(today, redraw) {
+// 듣는 중이면 넘긴 곡을 이어서 튼다. 넘긴 곡이 스포티파이로만 듣는 곡이면 멈춘다.
+function skip(move, today, redraw) {
   const playing = !audio.paused;
   failed = false;
-  piece = nextDaily('music', MUSIC, today, piece);
+  piece = move('music', MUSIC, today, piece);
   if (playing && piece.audio) play();
   else audio.pause();
   redraw();
@@ -93,7 +93,8 @@ export default {
         button),
       message,
       el('a', { class: 'next spotify', href: trackUrl(work), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${work.title} 스포티파이로 듣기`, onclick: pause }, '스포티파이'),
-      el('button', { type: 'button', class: 'next', onclick: () => skip(today, redraw) }, '다음 곡'),
+      el('button', { type: 'button', class: 'prev', onclick: () => skip(prevDaily, today, redraw) }, '이전 곡'),
+      el('button', { type: 'button', class: 'next', onclick: () => skip(nextDaily, today, redraw) }, '다음 곡'),
     );
     show();
   },

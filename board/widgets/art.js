@@ -1,6 +1,6 @@
 import { el } from '../../shared/util.js';
 import { ARTWORKS } from '../content/art.js';
-import { nextDaily, pickDaily } from '../daily.js';
+import { nextDaily, pickDaily, prevDaily } from '../daily.js';
 import { openStory } from '../dialog.js';
 
 // 화면은 1분마다 새로 그리지만 그림은 하루 한 번만 받는다.
@@ -38,6 +38,7 @@ export default {
       el('p', { class: 'caption' }, el('strong', {}, work.title), el('span', { class: 'sub' }, `${work.artist}, ${work.year}`)),
       el('p', { class: 'original sub oneline' }, work.original),
       el('p', { class: 'credit sub' }, `${work.museum} 소장, CC0. 그림을 누르면 설명이 나옵니다.`),
+      el('button', { type: 'button', class: 'prev', onclick: () => { prevDaily('art', ARTWORKS, today, work); redraw(); } }, '이전 그림'),
       el('button', { type: 'button', class: 'next', onclick: () => { nextDaily('art', ARTWORKS, today, work); redraw(); } }, '다음 그림'),
     );
   },
