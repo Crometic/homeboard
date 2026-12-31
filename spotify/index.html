@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="strict-origin">
+<title>스포티파이 연결 시험</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="../shared/fields.css">
+<style>
+  body { max-width: 640px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px 40px; }
+  main { display: grid; gap: 14px; }
+  section { display: grid; gap: 12px; padding: 20px 22px; border-radius: 24px; background: var(--card); }
+  h1 { font-size: 24px; } h2 { font-size: 18px; }
+  button, .link { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 17px; font-weight: 600; }
+  button:disabled { opacity: .45; }
+  .link { display: inline-grid; place-items: center; text-decoration: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  input { width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--sub); border-radius: 14px; font-size: 16px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; } dt { color: var(--sub); } dd { margin: 0; overflow-wrap: anywhere; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>스포티파이 연결 시험</h1>
+  <section id="before" hidden>
+    <h2>1. 로그인</h2>
+    <p>개발자 앱의 <strong>Client ID</strong>를 붙여 넣으세요. Client Secret은 넣지 마세요.</p>
+    <form id="login" class="row"><input id="client" aria-label="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>스포티파이 로그인</button></form>
+  </section>
+  <section id="after" hidden>
+    <h2>2. 소리 시험</h2>
+    <p>차례로 눌러 소리가 나는지 들어 보세요.</p>
+    <div class="row">
+      <button type="button" id="play" disabled>소리 시험</button>
+      <button type="button" id="next" disabled>다음 곡</button>
+      <button type="button" id="ending" disabled>곡 끝으로</button>
+      <button type="button" id="pause" disabled>멈추기</button>
+    </div>
+  </section>
+  <section>
+    <h2>결과</h2>
+    <p id="message" role="status"></p>
+    <dl id="report"></dl>
+  </section>
+  <div class="row">
+    <a class="link" href="../board/">보드로 돌아가기</a>
+    <button type="button" id="leave" hidden>연결 해제</button>
+  </div>
+</main>
+<script type="module" src="test.js"></script>
+</body>
+</html>

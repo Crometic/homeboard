@@ -55,6 +55,7 @@ export function openConnectionDialog() {
   el('p', {}, readConnection() ? '지금 연결되어 있습니다. 바꾸려면 새 연결 문자열을 붙여 넣으세요.' : '설치 안내에서 만든 연결 문자열을 붙여 넣으세요.'),
   input,
   message,
+  el('a', { class: 'sub', href: new URL('../spotify/', import.meta.url).href }, '스포티파이 연결 시험'),
   el('div', { class: 'buttons' },
     el('button', { type: 'button', onclick: () => dialog.close() }, '취소'),
     readConnection() ? el('button', { type: 'button', onclick: () => finish(null) }, '연결 해제') : null,
