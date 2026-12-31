@@ -32,4 +32,6 @@ function moveDaily(kind, items, today, current, step) {
 }
 
 export const nextDaily = (kind, items, today, current) => moveDaily(kind, items, today, current, 1);
+// 저절로 넘어간 곡처럼 이미 정해진 것을 오늘 것으로 삼는다.
+export const keepDaily = (kind, items, today, current) => moveDaily(kind, items, today, current, 0);
 export const prevDaily = (kind, items, today, current) => moveDaily(kind, items, today, current, -1);

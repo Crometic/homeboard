@@ -90,3 +90,28 @@ export async function accessToken({ renew = false } = {}) {
   };
   return navigator.locks ? navigator.locks.request(KEY, run) : run();
 }
+
+let restUntil = 0; // 요청이 많다는 답을 받으면 이때까지 보내지 않는다.
+
+export async function callSpotify(method, path, body) {
+  if (Date.now() < restUntil) throw new ApiError('BUSY', '스포티파이가 잠시 쉬라고 합니다. 조금 뒤에 다시 눌러 주세요.');
+  const send = async (renew) => {
+    const token = await accessToken({ renew });
+    try {
+      return await fetch(`https://api.spotify.com/v1${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+    } catch {
+      throw new ApiError('NETWORK', '스포티파이에 연결하지 못했습니다. 인터넷을 확인해 주세요.');
+    }
+  };
+  let response = await send(false);
+  if (response.status === 401) response = await send(true);
+  const reply = await response.json().catch(() => null); // 성공하면 내용이 없을 때가 많다.
+  if (response.ok) return response.status === 204 ? null : reply;
+  if (response.status === 429) {
+    restUntil = Date.now() + (Number(response.headers.get('Retry-After')) || 30) * 1000;
+    throw new ApiError('BUSY', '스포티파이가 잠시 쉬라고 합니다. 조금 뒤에 다시 눌러 주세요.');
+  }
+  if (response.status === 404) throw new ApiError('DEVICE', '재생할 기기나 곡을 찾지 못했습니다.');
+  if (response.status === 403) throw new ApiError('DENIED', `스포티파이가 허락하지 않았습니다(${reply?.error?.message ?? 403}).`);
+  throw new ApiError('SPOTIFY', `스포티파이 오류(${response.status} ${reply?.error?.message ?? ''})`);
+}

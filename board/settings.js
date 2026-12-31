@@ -15,8 +15,9 @@ export function readSettings() {
 
 export const saveSettings = (settings) => localStorage.setItem(KEY, JSON.stringify(settings));
 
-export function layoutOf(settings, frameId, minOf) {
+export function layoutOf(settings, frameId, minOf, hasMusic = false) {
   const frame = FRAMES.find((item) => item.id === frameId) ?? FRAMES[0];
   const saved = settings.layouts?.[frame.id];
-  return isValidLayout(saved, minOf) ? saved : frame.layout;
+  if (isValidLayout(saved, minOf)) return saved;
+  return hasMusic && frame.withMusic ? frame.layout.map((item) => ({ ...item, id: frame.withMusic[item.id] ?? item.id })) : frame.layout;
 }

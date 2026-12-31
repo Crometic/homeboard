@@ -1,8 +1,8 @@
 import { MUSIC } from '../board/content/music.js';
-import { accessToken, daysLeft, disconnect, finishLogin, isConnected, login, savedClientId } from '../shared/spotify-auth.js';
+import { accessToken, callSpotify, daysLeft, disconnect, finishLogin, isConnected, login, savedClientId } from '../shared/spotify-auth.js';
 import { el } from '../shared/util.js';
 
-// 실제 아이패드에서 로그인과 소리가 되는지 보는 시험 페이지. 결과에는 비밀 값을 적지 않는다.
+// 스포티파이에 로그인하고, 이 기기에서 소리가 나는지 보는 페이지. 결과에는 비밀 값을 적지 않는다.
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $('message').textContent = text; };
 const showStep = () => {
@@ -22,17 +22,6 @@ const note = (name, value) => {
 
 const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 note('여는 방식', standalone ? '홈 화면 앱' : '브라우저');
-
-async function call(method, path, body) {
-  const send = async (renew) => fetch(`https://api.spotify.com/v1${path}`, { method, headers: { Authorization: `Bearer ${await accessToken({ renew })}`, ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
-  let response = await send(false);
-  if (response.status === 401) response = await send(true);
-  const text = await response.text();
-  let reply = null;
-  try { reply = JSON.parse(text); } catch { /* 성공하면 내용이 없을 때가 많다. */ }
-  if (!response.ok) throw new Error(`${response.status} ${reply?.error?.message ?? ''}`.trim());
-  return reply;
-}
 
 let player;
 let device;
@@ -68,14 +57,14 @@ function start() {
     if (state.position > before) note('재생 위치', `${Math.floor(state.position / 1000)}초`);
     before = state.position;
   }, 1000);
-  call('GET', '/me/playlists?limit=1').then(({ total }) => note('내 재생목록', `${total}개 읽음`), (error) => { note('내 재생목록', `실패: ${error.message}`); if (error.code) fail(error); });
+  callSpotify('GET', '/me/playlists?limit=1').then(({ total }) => note('내 재생목록', `${total}개 읽음`), (error) => { note('내 재생목록', `실패: ${error.message}`); if (error.code) fail(error); });
 }
 
 const press = (id, run) => { $(id).onclick = async () => { try { await run(); } catch (error) { if (error.code) fail(error); else say(`되지 않았습니다. ${error.message}`); } }; };
 press('play', async () => {
   const awake = player.activateElement(); // 아이패드는 손으로 누른 순간에만 소리를 허락한다.
   await awake;
-  await call('PUT', `/me/player/play?device_id=${encodeURIComponent(device)}`, { uris: MUSIC.slice(0, 3).map(({ track }) => `spotify:track:${track}`) });
+  await callSpotify('PUT', `/me/player/play?device_id=${encodeURIComponent(device)}`, { uris: MUSIC.slice(0, 3).map(({ track }) => `spotify:track:${track}`) });
   say('소리가 나나요? "다음 곡"과 "곡 끝으로"도 눌러 보세요.');
 });
 press('next', () => player.nextTrack());

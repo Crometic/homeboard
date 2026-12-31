@@ -3,6 +3,7 @@ import { openConnectionDialog } from '../shared/connection.js';
 import { openMove } from '../shared/move.js';
 import { enableOffline } from '../shared/offline.js';
 import { startPolling } from '../shared/sync.js';
+import { daysLeft, savedClientId } from '../shared/spotify-auth.js';
 import { createClock, el, toHm, toYmd } from '../shared/util.js';
 import { fetchWeather } from '../shared/weather.js';
 import { isPacked, packPatch, timerAt } from '../shared/kids.js';
@@ -15,9 +16,11 @@ import { createPlay } from './play.js';
 import { layoutOf, readSettings, saveSettings } from './settings.js';
 import { chime, readySound } from './sound.js';
 import { dressSection, growToFit, readStack } from './stack.js';
+import * as spotify from './spotify.js';
 import { createSwipe } from './swipe.js';
 import { WIDGETS } from './widgets/index.js';
 import { isPlaying } from './widgets/music.js';
+import { cover, mark } from './widgets/player.js';
 import { paintTimer } from './widgets/timer.js';
 
 const NIGHT = { from: 23, to: 6 };
@@ -75,7 +78,7 @@ function changeSettings(patch) {
 
 // 좁은 화면은 한 줄로 늘어서므로 배치도 따로 갖는다. 고친 적이 없으면 가로 배치에 있는 위젯을 정해진 순서로 보여 준다.
 function currentLayout(frame = settings.frame) {
-  const layout = layoutOf(settings, frame, minOf);
+  const layout = layoutOf(settings, frame, minOf, spotify.connected());
   return NARROW.matches ? readStack(settings.stacks?.[frame], WIDGETS.map(({ id }) => id), layout) : layout;
 }
 
@@ -124,6 +127,7 @@ function draw() {
     type: 'button', 'aria-pressed': String(frame.id === settings.frame), onclick: () => { goFrame(frame.id); if (editing) editor.decorate(); },
   }, frame.title)));
   renderStatus(now);
+  renderPlaying();
   if (window.scrollY !== scrolled) window.scrollTo(0, scrolled); // 다시 그려도 보던 자리를 지킨다.
 }
 
@@ -168,6 +172,23 @@ const swipe = createSwipe({
 // 편집 중에는 다시 그리지 않는다. 끌고 있는 위젯이 사라지기 때문이다.
 function render() {
   if (!editing) draw();
+}
+
+// 여기서 스포티파이가 나오는 동안에는 어느 틀에서든 곡을 보여 주고 멈출 수 있게 한다.
+const LOGIN_WARN_DAYS = 14;
+function renderPlaying() {
+  const now = spotify.current();
+  const shown = Boolean(now?.local) && !grid.querySelector(':scope > .player');
+  const left = spotify.connected() ? daysLeft() : savedClientId() ? 0 : Infinity; // 로그인이 끝나면 Client ID만 남는다.
+  $('playing').hidden = !shown && left > LOGIN_WARN_DAYS;
+  if (shown) {
+    $('playing').replaceChildren(
+      ...[cover('footer', now.image)].filter(Boolean),
+      el('a', { class: 'oneline', href: now.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${now.name}, ${now.artists}. 스포티파이에서 열기` }, mark(), `${now.name}, ${now.artists}`),
+      el('button', { type: 'button', onclick: spotify.toggle }, now.paused ? '이어 듣기' : '멈추기'));
+  } else if (left <= LOGIN_WARN_DAYS) {
+    $('playing').replaceChildren(el('a', { class: 'oneline', href: '../spotify/' }, left > 0 ? `스포티파이 다시 로그인: ${left}일 남음` : '스포티파이에 다시 로그인해 주세요'));
+  }
 }
 
 function renderStatus(now) {
@@ -344,7 +365,9 @@ window.addEventListener('resize', () => {
 });
 $('edit').onclick = () => setEditing(!editing);
 $('edit-top').onclick = () => setEditing(true);
+spotify.watch(() => { render(); renderPlaying(); });
 tick();
+spotify.startSpotify();
 runTimer();
 keepPhotos();
 // 폰 편집 앱의 '보드 화면 편집'에서 오면 바로 편집을 연다.

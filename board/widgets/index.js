@@ -13,6 +13,7 @@ import dinner from './dinner.js';
 import news from './news.js';
 import art from './art.js';
 import music from './music.js';
+import player from './player.js';
 import photo from './photo.js';
 import kidEvents from './kid-events.js';
 import supplies from './supplies.js';
@@ -21,4 +22,4 @@ import timer from './timer.js';
 import trip from './trip.js';
 import dino from './dino.js';
 
-export const WIDGETS = [clock, weather, events, memo, fridge, shopping, dinner, news, art, music, photo, kidEvents, supplies, steps, timer, trip, dino];
+export const WIDGETS = [clock, weather, events, memo, fridge, shopping, dinner, news, art, music, player, photo, kidEvents, supplies, steps, timer, trip, dino];

@@ -21,6 +21,7 @@ export const FRAMES = [
   {
     id: 'art',
     title: '감상',
+    withMusic: { events: 'player' }, // 스포티파이를 연결한 기기에서는 일정 자리에 내 음악을 둔다. 일정은 생활과 사진 틀에 있다.
     layout: [
       { id: 'art', x: 0, y: 0, w: 15, h: 16 },
       { id: 'clock', x: 15, y: 0, w: 9, h: 5 },
